@@ -1,4 +1,4 @@
-﻿param([switch]$SkipBuild, [switch]$Clean)
+﻿param([switch]$SkipBuild, [switch]$Clean, [switch]$SkipTests)
 . (Join-Path $PSScriptRoot 'Common.ps1')
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Initialize-Database.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Không khởi động được MySQL.' }
@@ -34,6 +34,7 @@ if (!$SkipBuild -or !(Test-Path -LiteralPath $jarPath)) {
     # Normal development keeps target: an IDE may hold the directory open on Windows.
     $buildGoals = @('package')
     if ($Clean) { $buildGoals = @('clean','package') }
+    if ($SkipTests) { $buildGoals += '-DskipTests' }
     & $maven -B -ntp -f (Join-Path $ProjectRoot 'backend/pom.xml') "-Dmaven.repo.local=$(Join-Path $ProjectRoot '.local/m2')" @buildGoals
     if ($LASTEXITCODE -ne 0) { throw 'Build hoặc kiểm thử backend thất bại.' }
 }
