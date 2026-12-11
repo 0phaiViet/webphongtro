@@ -1,0 +1,7 @@
+ALTER TABLE rooms ADD COLUMN code VARCHAR(16) NULL AFTER owner_id;
+
+UPDATE rooms SET code=CONCAT('P', LPAD(id, 3, '0'));
+
+ALTER TABLE rooms
+  MODIFY COLUMN code VARCHAR(16) NOT NULL,
+  ADD CONSTRAINT uq_room_code UNIQUE (code);

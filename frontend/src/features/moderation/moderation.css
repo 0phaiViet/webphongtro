@@ -1,0 +1,674 @@
+.review-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 5px;
+  padding: 6px 9px;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: #f3f5ed;
+  color: #7b8a70;
+}
+.review-badge i {
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.review-pending {
+  background: #fff3dc;
+  color: #9a772b;
+}
+.review-approved {
+  background: #eaf3e2;
+  color: #547b3c;
+}
+.review-rejected {
+  background: #fceee9;
+  color: #ac6c55;
+}
+.review-hidden {
+  background: #edf0f3;
+  color: #758391;
+}
+.owner-review-button {
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.owner-review-button small {
+  font-size: 9px;
+  color: #899c77;
+}
+.owner-review-button:hover small {
+  color: #365d3c;
+}
+.review-state-line {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 18px 0;
+  font-size: 10px;
+  color: #8b9b7b;
+}
+.review-owner-title {
+  font-size: 17px;
+  font-weight: 550;
+  color: #526e42;
+  line-height: 1.8;
+}
+.review-reason {
+  background: #fff8ec;
+  border: 1px solid #efe2c9;
+  border-radius: 8px;
+  padding: 15px 17px;
+  margin: 20px 0;
+}
+.review-reason strong {
+  font-size: 11px;
+  color: #9b804b;
+  font-weight: 550;
+}
+.review-reason p {
+  font-size: 12px;
+  color: #8d805f;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+}
+.review-checks {
+  padding: 20px;
+  background: #f6f8f2;
+  border: 1px solid #e7ecdf;
+  border-radius: 9px;
+  margin: 22px 0;
+}
+.review-checks-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6d8857;
+}
+.review-checks-heading strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+.review-checks > .subtle {
+  font-size: 10px;
+  margin: 10px 0 13px;
+  color: #899977;
+}
+.review-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 0;
+  border-top: 1px solid #e7ecdf;
+  font-size: 11px;
+  line-height: 1.9;
+  color: #8c8365;
+}
+.review-check svg {
+  margin-top: 3px;
+}
+.check-info {
+  color: #7a8e70;
+}
+.check-ok {
+  color: #71915b;
+}
+.review-history {
+  margin-top: 29px;
+}
+.review-history h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #667f53;
+  margin-bottom: 20px;
+}
+.review-history article {
+  display: flex;
+  gap: 13px;
+  position: relative;
+  padding-bottom: 23px;
+}
+.review-history article:before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 11px;
+  bottom: 0;
+  width: 1px;
+  background: #e7eddf;
+}
+.review-history article:last-child:before {
+  display: none;
+}
+.review-history-dot {
+  height: 9px;
+  width: 9px;
+  border: 2px solid #d2dfc4;
+  background: #8ea875;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+.review-history article > div {
+  min-width: 0;
+  flex: 1;
+}
+.review-history strong {
+  font-size: 11px;
+  color: #6d845a;
+  font-weight: 550;
+}
+.review-history strong > span {
+  font-size: 9px;
+  font-weight: 400;
+  color: #a4b394;
+}
+.review-history small {
+  display: block;
+  font-size: 9px;
+  color: #a1ad94;
+  margin-top: 7px;
+}
+.review-history p {
+  font-size: 11px;
+  line-height: 1.9;
+  color: #849674;
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review-history details {
+  font-size: 10px;
+  color: #91a17f;
+  margin-top: 9px;
+}
+.review-history summary {
+  cursor: pointer;
+  color: #81996c;
+}
+.review-history dl {
+  background: #f6f9f1;
+  border: 1px solid #e7eedc;
+  border-radius: 7px;
+  padding: 14px;
+  margin-top: 11px;
+}
+.review-history dl > div {
+  display: grid;
+  grid-template-columns: 95px 1fr;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid #e8efdf;
+}
+.review-history dl > div:last-child {
+  border: 0;
+}
+.review-history dt {
+  font-size: 9px;
+  color: #98a986;
+}
+.review-history dd {
+  font-size: 10px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: #7d926a;
+}
+.admin-count-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: #8ca276;
+  white-space: nowrap;
+}
+.admin-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 31px 37px;
+  border: 1px solid #dfe9d4;
+  background: #edf3e5;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  overflow: hidden;
+}
+.admin-welcome h2 {
+  font-size: 32px;
+  line-height: 1.5;
+  letter-spacing: -1px;
+  font-weight: 550;
+  color: #46623e;
+}
+.admin-welcome p {
+  font-size: 12px;
+  line-height: 1.95;
+  color: #8b9b7a;
+  margin: 13px 0 20px;
+}
+.admin-welcome .hero-label {
+  font-size: 8px;
+  letter-spacing: 1.2px;
+}
+.admin-shield-art {
+  position: relative;
+  margin-right: 45px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: #e0ead2;
+  display: grid;
+  place-items: center;
+  color: #a0b98b;
+  flex-shrink: 0;
+}
+.admin-shield-art > span {
+  position: absolute;
+  right: -28px;
+  top: -23px;
+  font-size: 75px;
+  color: #becfa6;
+  transform: rotate(10deg);
+}
+.admin-stats .stat-card {
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.admin-stats .stat-card:hover {
+  background: #f5f9ef;
+  border-color: #c2d3af;
+}
+.admin-stats .stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #859772;
+}
+.admin-stat-pending .stat-top > svg {
+  color: #b6a15d;
+}
+.admin-stat-rejected .stat-top > svg {
+  color: #bd907d;
+}
+.admin-stat-hidden .stat-top > svg {
+  color: #98a8b6;
+}
+.admin-app .stat-card > strong {
+  font-size: 30px;
+}
+.admin-app .stat-card > small {
+  font-size: 10px;
+}
+.admin-stats .stat-card > small {
+  display: block;
+  line-height: 1.9;
+}
+.admin-app .sidebar-ai-card > svg {
+  color: #93ac78;
+  margin-bottom: 15px;
+}
+.admin-app .sidebar-profile small {
+  font-size: 9px;
+}
+.admin-list-panel .panel-heading h2 {
+  font-size: 17px;
+}
+.admin-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.admin-search .inline-search {
+  padding: 9px 10px;
+}
+.admin-search .inline-search input {
+  width: 180px;
+}
+.admin-owner-name {
+  font-size: 11px;
+  font-weight: 500;
+  color: #71895d;
+}
+.admin-owner-email {
+  display: block;
+  font-size: 9px;
+  color: #a3af95;
+  margin-top: 7px;
+}
+.admin-table-small {
+  display: block;
+  font-size: 9px;
+  color: #a1af92;
+  margin-top: 7px;
+}
+.admin-app .table-room strong {
+  max-width: 250px;
+}
+.admin-check-count {
+  display: inline-flex;
+  font-size: 9px;
+  padding: 6px 7px;
+  border: 1px solid #e5ecdb;
+  color: #8d9f7a;
+  border-radius: 4px;
+  background: #f6f9f1;
+}
+.admin-check-count.has-warning {
+  background: #fff7e7;
+  border-color: #f0e3c7;
+  color: #b19b61;
+}
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.admin-loading {
+  padding: 45px;
+  text-align: center;
+  font-size: 12px;
+  color: #91a37f;
+}
+.admin-list-panel .table-toolbar {
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.admin-detail-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.admin-detail-heading h2 {
+  font-size: 20px;
+  line-height: 1.7;
+  font-weight: 550;
+  color: #526d41;
+  letter-spacing: -0.5px;
+}
+.admin-detail-heading p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #91a37e;
+  margin-top: 8px;
+}
+.admin-owner-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: #f8faf5;
+  border: 1px solid #e8eedf;
+  border-radius: 8px;
+  padding: 15px;
+}
+.admin-owner-card strong {
+  font-size: 11px;
+  font-weight: 550;
+  color: #70875b;
+}
+.admin-owner-card small {
+  display: block;
+  font-size: 10px;
+  color: #9eac8e;
+  margin-top: 6px;
+}
+.admin-owner-card > span:last-child {
+  margin-left: auto;
+  font-size: 9px;
+  color: #a9b79b;
+}
+.admin-decision {
+  border: 1px solid #dde7d1;
+  border-radius: 10px;
+  padding: 21px;
+  margin-top: 22px;
+  background: #fcfdf9;
+}
+.admin-decision h3 {
+  font-size: 14px;
+  color: #6e865a;
+  font-weight: 550;
+}
+.admin-decision-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.admin-decision-choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e2ead7;
+  padding: 13px 11px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #8ea078;
+  background: white;
+  cursor: pointer;
+}
+.admin-decision-choices input {
+  accent-color: #62864b;
+  width: 14px;
+  height: 14px;
+}
+.admin-decision-choices .selected {
+  background: #eff6e7;
+  border-color: #b9d09f;
+  color: #6a8a4e;
+}
+.admin-decision-choices .reject-choice {
+  background: #fcf0e9;
+  border-color: #e3c7b4;
+  color: #ab8066;
+}
+.admin-button-danger {
+  background: #ae7d61;
+  color: white;
+  border: 1px solid #ae7d61;
+}
+.admin-button-danger:hover {
+  background: #95654b;
+}
+.admin-reload-detail {
+  display: block;
+  margin-top: 12px;
+  text-decoration: underline;
+}
+.admin-decision > .subtle {
+  font-size: 10px;
+  line-height: 1.9;
+}
+.admin-detail-heading .review-badge {
+  margin-top: 5px;
+}
+@media (max-width: 1200px) {
+  .admin-welcome {
+    padding: 27px;
+  }
+  .admin-welcome h2 {
+    font-size: 29px;
+  }
+  .admin-welcome p {
+    font-size: 11px;
+  }
+  .admin-shield-art {
+    margin-right: 20px;
+    width: 135px;
+    height: 135px;
+  }
+  .admin-search .inline-search input {
+    width: 165px;
+  }
+  .admin-app .stat-card > small {
+    font-size: 9px;
+  }
+  .admin-count-label {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .admin-list-panel table {
+    min-width: 1050px;
+  }
+  .admin-list-panel th:first-child,
+  .admin-list-panel td:first-child {
+    min-width: 330px;
+  }
+  .admin-app .page-intro h1 {
+    font-size: 26px;
+  }
+  .admin-welcome h2 {
+    font-size: 28px;
+  }
+  .admin-welcome p {
+    max-width: 300px;
+  }
+  .admin-welcome p br {
+    display: none;
+  }
+  .admin-shield-art {
+    width: 115px;
+    height: 115px;
+    margin-right: 0;
+    margin-left: 20px;
+  }
+  .admin-shield-art svg {
+    width: 80px;
+  }
+  .admin-shield-art > span {
+    font-size: 50px;
+    right: -13px;
+  }
+  .admin-app .topbar .demo-pill {
+    display: none;
+  }
+  .admin-stats .stat-top {
+    font-size: 10px;
+  }
+  .admin-app .stat-card > strong {
+    font-size: 25px;
+  }
+}
+@media (max-width: 540px) {
+  .admin-app .page-intro h1 {
+    font-size: 23px;
+  }
+  .admin-welcome {
+    padding: 25px 21px;
+  }
+  .admin-welcome h2 {
+    font-size: 23px;
+  }
+  .admin-welcome p {
+    font-size: 10px;
+    max-width: 215px;
+  }
+  .admin-welcome .hero-label {
+    font-size: 6px;
+    letter-spacing: 0.8px;
+  }
+  .admin-shield-art {
+    width: 75px;
+    height: 90px;
+    margin-left: 10px;
+    background: none;
+  }
+  .admin-shield-art svg {
+    width: 74px;
+  }
+  .admin-shield-art > span {
+    font-size: 36px;
+    top: -5px;
+    right: -7px;
+  }
+  .admin-stats .stat-card {
+    padding: 16px 13px;
+  }
+  .admin-app .stat-card > small {
+    font-size: 8px;
+  }
+  .admin-search {
+    width: 100%;
+  }
+  .admin-search .inline-search {
+    min-width: 0;
+    flex: 1;
+  }
+  .admin-search .inline-search input {
+    width: 100%;
+    min-width: 0;
+  }
+  .admin-app .tabs > button {
+    padding: 7px;
+    font-size: 9px;
+  }
+  .admin-list-panel .panel-heading p {
+    font-size: 10px;
+  }
+  .admin-decision {
+    padding: 17px;
+  }
+  .admin-decision-choices {
+    gap: 8px;
+  }
+  .admin-decision-choices label {
+    padding: 11px 8px;
+    font-size: 9px;
+    gap: 5px;
+  }
+  .admin-decision-choices svg {
+    width: 15px;
+  }
+  .admin-detail-heading h2 {
+    font-size: 17px;
+  }
+  .admin-detail-heading p {
+    font-size: 10px;
+  }
+  .review-checks {
+    padding: 16px;
+  }
+  .review-check {
+    font-size: 10px;
+  }
+  .admin-owner-card {
+    padding: 12px;
+    gap: 9px;
+  }
+  .admin-owner-card > span:last-child {
+    font-size: 8px;
+    white-space: nowrap;
+  }
+  .admin-owner-card small {
+    font-size: 8px;
+    overflow-wrap: anywhere;
+  }
+  .admin-owner-card strong {
+    font-size: 10px;
+  }
+  .review-history dl > div {
+    grid-template-columns: 75px 1fr;
+  }
+  .review-badge {
+    font-size: 9px;
+  }
+  .review-history p {
+    font-size: 10px;
+  }
+}

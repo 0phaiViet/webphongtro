@@ -1,0 +1,32 @@
+{
+  "name": "trovui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Trọ Vui - frontend, Spring Boot API and Python AI service",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Dev.ps1",
+    "build": "npm --workspace @trovui/frontend run build --",
+    "preview": "npm --workspace @trovui/frontend run preview --",
+    "typecheck": "npm --workspace @trovui/frontend run typecheck --",
+    "test:e2e": "npm --workspace @trovui/frontend run test:e2e --",
+    "test:fullstack": "npm --workspace @trovui/frontend run test:fullstack --",
+    "backend:dev": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Backend.ps1 -Task run",
+    "backend:test": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Backend.ps1 -Task test",
+    "db:init": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Initialize-Database.ps1",
+    "stack:start": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Start-Dev.ps1",
+    "stack:stop": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Stop-Dev.ps1",
+    "stack:status": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Check-Services.ps1",
+    "ai:install": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/AI.ps1 -Task install",
+    "ai:dev": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/AI.ps1 -Task run",
+    "ai:test": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/AI.ps1 -Task test",
+    "format:java": "prettier --plugin prettier-plugin-java --write backend/src/**/*.java",
+    "format": "prettier --write frontend/src frontend/tests frontend/*.ts *.json *.md docs"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.10",
+    "prettier-plugin-java": "^2.11.0"
+  }
+}

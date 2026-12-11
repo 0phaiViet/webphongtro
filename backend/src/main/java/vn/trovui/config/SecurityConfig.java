@@ -1,0 +1,121 @@
+package vn.trovui.config;
+
+import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.*;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.userdetails.*;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.*;
+import org.springframework.security.web.csrf.*;
+import org.springframework.web.cors.*;
+
+@Configuration
+@EnableMethodSecurity
+public class SecurityConfig {
+
+  @Bean
+  PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder(12);
+  }
+
+  @Bean
+  UserDetailsService userDetails(JdbcTemplate db) {
+    return email ->
+      db
+        .query(
+          "SELECT email,password_hash,role FROM users WHERE email=?",
+          (rs, n) ->
+            User.withUsername(rs.getString("email"))
+              .password(rs.getString("password_hash"))
+              .roles(rs.getString("role").toUpperCase(Locale.ROOT))
+              .build(),
+          email.toLowerCase(Locale.ROOT)
+        )
+        .stream()
+        .findFirst()
+        .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+  }
+
+  @Bean
+  AuthenticationManager authenticationManager(UserDetailsService users, PasswordEncoder encoder) {
+    var provider = new org.springframework.security.authentication.dao.DaoAuthenticationProvider(
+      users
+    );
+    provider.setPasswordEncoder(encoder);
+    return new ProviderManager(provider);
+  }
+
+  @Bean
+  SecurityContextRepository contextRepository() {
+    return new HttpSessionSecurityContextRepository();
+  }
+
+  @Bean
+  SecurityFilterChain security(
+    HttpSecurity http,
+    SecurityContextRepository contexts,
+    @Value("${app.cors-origins}") String origins
+  ) throws Exception {
+    var cors = new CorsConfiguration();
+    cors.setAllowedOrigins(Arrays.asList(origins.split(",")));
+    cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+    cors.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
+    cors.setAllowCredentials(true);
+    var source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/api/**", cors);
+    var csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+    csrfRepository.setCookiePath("/");
+    return http
+      .cors(c -> c.configurationSource(source))
+      .csrf(c ->
+        c
+          .csrfTokenRepository(csrfRepository)
+          .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+      )
+      .securityContext(c -> c.securityContextRepository(contexts))
+      .authorizeHttpRequests(a ->
+        a
+          .requestMatchers("/api/health", "/api/auth/csrf", "/api/auth/login", "/api/auth/register")
+          .permitAll()
+          .requestMatchers("/api/admin/**")
+          .hasRole("ADMIN")
+          .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/rooms", "/api/rooms/{id}")
+          .permitAll()
+          .anyRequest()
+          .authenticated()
+      )
+      .exceptionHandling(e ->
+        e
+          .authenticationEntryPoint((req, res, err) -> {
+            res.setStatus(401);
+            res.setContentType("application/json;charset=UTF-8");
+            res.getWriter().write("{\"message\":\"Vui lòng đăng nhập.\",\"status\":401}");
+          })
+          .accessDeniedHandler((req, res, err) -> {
+            res.setStatus(403);
+            res.setContentType("application/json;charset=UTF-8");
+            res
+              .getWriter()
+              .write("{\"message\":\"Không có quyền hoặc mã CSRF không hợp lệ.\",\"status\":403}");
+          })
+      )
+      .logout(l ->
+        l
+          .logoutUrl("/api/auth/logout")
+          .deleteCookies("TROVUI_SESSION")
+          .logoutSuccessHandler((req, res, a) -> res.setStatus(204))
+      )
+      .headers(h ->
+        h.contentSecurityPolicy(c ->
+          c.policyDirectives("default-src 'none'; frame-ancestors 'none'")
+        )
+      )
+      .build();
+  }
+}

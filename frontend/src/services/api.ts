@@ -1,0 +1,252 @@
+import type { Invoice, Room, Role, ReviewStatus } from '../shared/types/models';
+
+export const API_MODE = import.meta.env.VITE_USE_API === 'true';
+const baseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  phone?: string;
+  birthDate?: string | null;
+  gender?: string | null;
+  hometown?: string;
+}
+export type ProfileInput = Pick<User, 'name' | 'phone' | 'birthDate' | 'gender' | 'hometown'>;
+export interface ReviewCheck {
+  code: string;
+  level: 'warning' | 'info';
+  message: string;
+}
+export interface ReviewEvent {
+  id: number;
+  action: 'submitted' | 'approved' | 'rejected' | 'hidden';
+  reason: string;
+  submissionVersion: number;
+  createdAt: string;
+  actor: string;
+  actorRole: string;
+  snapshot: Record<string, unknown>;
+}
+export interface RoomReview {
+  id: number;
+  reviewStatus: ReviewStatus;
+  reviewNote: string | null;
+  submissionVersion: number;
+  reviewedAt: string | null;
+  checks: ReviewCheck[];
+  history: ReviewEvent[];
+}
+export interface AdminRoom extends Room {
+  ownerId: number;
+  owner: string;
+  ownerEmail: string;
+  reviewStatus: ReviewStatus;
+  submissionVersion: number;
+  updatedAt: string;
+  checks: ReviewCheck[];
+}
+export interface AdminRoomDetail extends AdminRoom {
+  history: ReviewEvent[];
+}
+export type ReviewStats = Record<ReviewStatus | 'total', number>;
+export interface Rental {
+  id: number;
+  roomId: number;
+  tenantId: number;
+  room: string;
+  tenant: string;
+  tenantEmail: string;
+  owner: string;
+  address: string;
+  district: string;
+  image: string;
+  area: number;
+  startDate: string;
+  endDate: string;
+  rent: number;
+  deposit: number;
+  electricityRate: number;
+  waterRate: number;
+  service: number;
+  status: 'active' | 'ended';
+}
+export interface Payment {
+  configured: boolean;
+  qrImageUrl?: string;
+  bankBin?: string;
+  bankAccount?: string;
+  accountName?: string;
+  amount?: number;
+  content?: string;
+  message?: string;
+}
+export interface Ticket {
+  id: number;
+  rentalId: number;
+  title: string;
+  content: string;
+  status: string;
+  room: string;
+}
+export interface Appointment {
+  id: number;
+  roomId: number;
+  room: string;
+  name: string;
+  phone: string;
+  date: string;
+  time: string;
+  status: string;
+}
+export interface ServerInvoice extends Invoice {
+  rentalId: number;
+  tenantId: number;
+  ownerId: number;
+  total: number;
+}
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const headers = new Headers(options?.headers);
+  if (options?.body) headers.set('Content-Type', 'application/json');
+  if (options?.method && !['GET', 'HEAD'].includes(options.method)) {
+    const csrfResponse = await fetch(`${baseUrl}/auth/csrf`, { credentials: 'include' });
+    if (!csrfResponse.ok)
+      throw new ApiError(csrfResponse.status, 'Không lấy được mã bảo vệ phiên đăng nhập.');
+    const csrf = (await csrfResponse.json()) as { token: string; headerName: string };
+    headers.set(csrf.headerName, csrf.token);
+  }
+  const response = await fetch(`${baseUrl}${path}`, {
+    ...options,
+    credentials: 'include',
+    headers,
+  });
+  if (!response.ok) {
+    const error = (await response.json().catch(() => ({}))) as { message?: string };
+    throw new ApiError(response.status, error.message || `Yêu cầu thất bại (${response.status})`);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+const json = (method: string, body?: unknown) => ({
+  method,
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+});
+export const api = {
+  auth: {
+    me: () => request<User>('/auth/me'),
+    profile: () => request<User>('/profile'),
+    updateProfile: (data: ProfileInput) => request<User>('/profile', json('PUT', data)),
+    login: (email: string, password: string) =>
+      request<User>('/auth/login', json('POST', { email, password })),
+    register: (data: {
+      name: string;
+      email: string;
+      password: string;
+      role: Exclude<Role, 'admin'>;
+    }) => request<{ id: number }>('/auth/register', json('POST', data)),
+    logout: () => request<void>('/auth/logout', json('POST')),
+  },
+  rooms: {
+    list: () => request<Room[]>('/rooms'),
+    mine: () => request<Room[]>('/rooms/mine'),
+    create: (room: Omit<Room, 'id'>) => request<Room>('/rooms', json('POST', room)),
+    update: (id: number, room: Omit<Room, 'id'>) =>
+      request<Room>(`/rooms/${id}`, json('PUT', room)),
+    review: (id: number) => request<RoomReview>(`/rooms/${id}/review`),
+    resubmit: (id: number) => request<RoomReview>(`/rooms/${id}/resubmit`, json('POST')),
+  },
+  admin: {
+    stats: () => request<ReviewStats>('/admin/stats'),
+    rooms: (status: ReviewStatus | 'all', query = '', page = 1) =>
+      request<{ items: AdminRoom[]; total: number; page: number; size: number }>(
+        `/admin/rooms?${new URLSearchParams({ status, query, page: String(page), size: '15' })}`,
+      ),
+    room: (id: number) => request<AdminRoomDetail>(`/admin/rooms/${id}`),
+    review: (
+      id: number,
+      action: Exclude<ReviewStatus, 'pending'>,
+      reason: string,
+      version: number,
+    ) =>
+      request<AdminRoomDetail>(
+        `/admin/rooms/${id}/review`,
+        json('POST', { action, reason, version }),
+      ),
+  },
+  favorites: {
+    list: () => request<number[]>('/favorites'),
+    set: (id: number, save: boolean) =>
+      request<void>(`/favorites/${id}`, json(save ? 'PUT' : 'DELETE')),
+  },
+  rentals: {
+    list: () => request<Rental[]>('/rentals'),
+    lookup: (email: string) =>
+      request<Pick<User, 'id' | 'name' | 'email'>[]>(
+        `/tenants/lookup?email=${encodeURIComponent(email)}`,
+      ),
+    create: (data: {
+      roomId: number;
+      tenantId: number;
+      startDate: string;
+      endDate: string;
+      deposit: number;
+      rent: number;
+      electricityRate: number;
+      waterRate: number;
+      service: number;
+    }) => request<Rental>('/rentals', json('POST', data)),
+    end: (id: number) => request<Rental>(`/rentals/${id}/end`, json('POST')),
+  },
+  invoices: {
+    list: () => request<ServerInvoice[]>('/invoices'),
+    create: (data: {
+      rentalId: number;
+      month: string;
+      electricityPrevious: number;
+      electricityCurrent: number;
+      waterPrevious: number;
+      waterCurrent: number;
+    }) => request<ServerInvoice>('/invoices', json('POST', data)),
+    paid: (id: string, note: string) =>
+      request<ServerInvoice>(`/invoices/${id}/paid`, json('POST', { note })),
+    payment: (id: string) => request<Payment>(`/invoices/${id}/payment`),
+  },
+  bank: {
+    get: () =>
+      request<{ bankBin: string | null; bankAccount: string | null; bankName: string | null }>(
+        '/profile/bank',
+      ),
+    save: (data: { bankBin: string; bankAccount: string; bankName: string }) =>
+      request<void>('/profile/bank', json('PUT', data)),
+  },
+  appointments: {
+    list: () => request<Appointment[]>('/appointments'),
+    create: (data: { roomId: number; name: string; phone: string; date: string; time: string }) =>
+      request<{ id: number }>('/appointments', json('POST', data)),
+    update: (id: number, status: 'confirmed' | 'cancelled') =>
+      request<void>(`/appointments/${id}`, json('PATCH', { status })),
+  },
+  tickets: {
+    list: () => request<Ticket[]>('/support-tickets'),
+    create: (data: { rentalId: number; title: string; content: string }) =>
+      request<{ id: number }>('/support-tickets', json('POST', data)),
+    resolve: (id: number) => request<void>(`/support-tickets/${id}/resolve`, json('PATCH')),
+  },
+  chat: {
+    send: (message: string) =>
+      request<{ reply: string; roomIds: number[]; provider: string }>(
+        '/chat',
+        json('POST', { message }),
+      ),
+    history: () => request<{ id: number; role: 'user' | 'assistant'; content: string }[]>('/chat'),
+    clear: () => request<void>('/chat', json('DELETE')),
+  },
+};

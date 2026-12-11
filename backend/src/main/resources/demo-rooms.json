@@ -1,0 +1,166 @@
+[
+  {
+    "id": 1,
+    "title": "Studio ngập nắng, đầy đủ tiện nghi",
+    "address": "128 Nguyễn Gia Trí, Phường 25",
+    "district": "Bình Thạnh",
+    "price": 4200000,
+    "area": 28,
+    "type": "Studio",
+    "amenities": [
+      "Nội thất",
+      "Máy lạnh",
+      "Chỗ để xe"
+    ],
+    "image": "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=85",
+    "tag": "Nổi bật",
+    "status": "available",
+    "ownerManaged": false,
+    "description": "Một góc nhỏ yên tĩnh giữa thành phố. Căn studio có cửa sổ lớn đón ánh sáng tự nhiên, bếp riêng và nội thất sẵn sàng để bạn dọn vào. Giờ giấc tự do, khóa vân tay, khu dân cư an ninh."
+  },
+  {
+    "id": 2,
+    "title": "Phòng có ban công, gần làng Đại học",
+    "address": "42 Đường số 8, Phường Linh Trung",
+    "district": "Thủ Đức",
+    "price": 2800000,
+    "area": 22,
+    "type": "Phòng trọ",
+    "amenities": [
+      "Ban công",
+      "Gác lửng",
+      "Chỗ để xe"
+    ],
+    "image": "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=85",
+    "tag": "Giá tốt",
+    "status": "available",
+    "ownerManaged": true,
+    "description": "Phòng thoáng mát có ban công riêng, khu bếp và gác lửng rộng. Thuận tiện di chuyển đến các trường đại học, siêu thị và trạm xe buýt. Phù hợp sinh viên hoặc người đi làm."
+  },
+  {
+    "id": 3,
+    "title": "Căn hộ mini phong cách tối giản",
+    "address": "76 Lê Văn Sỹ, Phường 13",
+    "district": "Phú Nhuận",
+    "price": 5500000,
+    "area": 35,
+    "type": "Căn hộ mini",
+    "amenities": [
+      "Nội thất",
+      "Máy lạnh",
+      "Ban công"
+    ],
+    "image": "https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=900&q=85",
+    "tag": "Mới đăng",
+    "status": "available",
+    "ownerManaged": false,
+    "description": "Không gian sống tối giản với phòng ngủ riêng, bếp đầy đủ và ban công đón gió. Nằm trong hẻm rộng yên tĩnh, gần các quán cà phê và cửa hàng tiện lợi."
+  },
+  {
+    "id": 4,
+    "title": "Gác nhỏ ấm cúng, tự do giờ giấc",
+    "address": "215 Điện Biên Phủ, Phường 15",
+    "district": "Bình Thạnh",
+    "price": 3200000,
+    "area": 25,
+    "type": "Phòng trọ",
+    "amenities": [
+      "Gác lửng",
+      "Máy lạnh",
+      "Chỗ để xe"
+    ],
+    "image": "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=85",
+    "status": "available",
+    "ownerManaged": true,
+    "description": "Phòng có gác cao, không gian sinh hoạt rộng và nhà vệ sinh riêng. Tòa nhà có camera an ninh, chỗ để xe và khu giặt chung. Không chung chủ, giờ giấc tự do."
+  },
+  {
+    "id": 5,
+    "title": "Studio xanh giữa lòng thành phố",
+    "address": "19 Trần Huy Liệu, Phường 8",
+    "district": "Phú Nhuận",
+    "price": 4800000,
+    "area": 30,
+    "type": "Studio",
+    "amenities": [
+      "Nội thất",
+      "Ban công",
+      "Máy lạnh"
+    ],
+    "image": "https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=900&q=85",
+    "tag": "Nổi bật",
+    "status": "available",
+    "ownerManaged": false,
+    "description": "Studio mới với ban công nhiều cây xanh và ánh sáng tự nhiên. Thiết kế gọn gàng, đầy đủ nội thất, thích hợp với người yêu sự yên tĩnh và tiện nghi."
+  },
+  {
+    "id": 6,
+    "title": "Phòng xinh dành cho người đi làm",
+    "address": "58 Quang Trung, Phường 10",
+    "district": "Gò Vấp",
+    "price": 2500000,
+    "area": 20,
+    "type": "Phòng trọ",
+    "amenities": [
+      "Gác lửng",
+      "Chỗ để xe"
+    ],
+    "image": "https://images.unsplash.com/photo-1560185007-cde436f6a4d0?auto=format&fit=crop&w=900&q=85",
+    "tag": "Giá tốt",
+    "status": "available",
+    "ownerManaged": true,
+    "description": "Phòng sáng sủa, sạch sẽ, có gác và bếp riêng. Gần chợ, siêu thị, công viên. Khu trọ thân thiện với hệ thống ra vào bằng thẻ từ."
+  },
+  {
+    "id": 7,
+    "title": "Phòng 201 · Nhà An Nhiên",
+    "address": "42 Đường số 8, Phường Linh Trung",
+    "district": "Thủ Đức",
+    "price": 3000000,
+    "area": 26,
+    "type": "Phòng trọ",
+    "amenities": [
+      "Máy lạnh",
+      "Gác lửng",
+      "Chỗ để xe"
+    ],
+    "image": "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=85",
+    "status": "occupied",
+    "ownerManaged": true,
+    "description": "Phòng đang được Nguyễn Minh Anh thuê. Không gian có gác lửng, khu bếp và cửa sổ thoáng mát."
+  },
+  {
+    "id": 8,
+    "title": "Phòng 202 · Nhà An Nhiên",
+    "address": "42 Đường số 8, Phường Linh Trung",
+    "district": "Thủ Đức",
+    "price": 3500000,
+    "area": 28,
+    "type": "Studio",
+    "amenities": [
+      "Nội thất",
+      "Máy lạnh"
+    ],
+    "image": "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=85",
+    "status": "occupied",
+    "ownerManaged": true,
+    "description": "Studio đầy đủ nội thất, đang được Trần Hoàng Nam thuê."
+  },
+  {
+    "id": 9,
+    "title": "Phòng 301 · Nhà An Nhiên",
+    "address": "42 Đường số 8, Phường Linh Trung",
+    "district": "Thủ Đức",
+    "price": 3200000,
+    "area": 25,
+    "type": "Phòng trọ",
+    "amenities": [
+      "Ban công",
+      "Gác lửng"
+    ],
+    "image": "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=85",
+    "status": "maintenance",
+    "ownerManaged": true,
+    "description": "Phòng đang sửa chữa và vệ sinh để chuẩn bị đón người thuê mới."
+  }
+]

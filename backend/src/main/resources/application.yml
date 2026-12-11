@@ -1,0 +1,42 @@
+debug: false
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: TROVUI_SESSION
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+spring:
+  application:
+    name: trovui-api
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3307/trovui?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh}
+    username: ${DB_USERNAME:trovui_app}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 8
+  flyway:
+    enabled: true
+  jackson:
+    time-zone: Asia/Ho_Chi_Minh
+  mvc:
+    problemdetails:
+      enabled: true
+app:
+  cors-origins: ${CORS_ORIGINS:http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5174}
+  seed-demo: ${SEED_DEMO:false}
+  demo-password: ${DEMO_PASSWORD:}
+  bootstrap-admin: ${BOOTSTRAP_ADMIN:false}
+  admin-email: ${ADMIN_EMAIL:admin@trovui.local}
+  admin-password: ${ADMIN_PASSWORD:}
+  ai-url: ${AI_SERVICE_URL:http://127.0.0.1:8001}
+  ai-token: ${AI_SERVICE_TOKEN:}
+logging:
+  level:
+    root: INFO
+    org.springframework: INFO
+    org.springframework.security: WARN
