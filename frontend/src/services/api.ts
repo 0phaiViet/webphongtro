@@ -1,6 +1,6 @@
 import type { Invoice, Room, Role, ReviewStatus } from '../shared/types/models';
 
-export const API_MODE = import.meta.env.VITE_USE_API === 'true';
+export const API_MODE = import.meta.env.VITE_USE_API !== 'false';
 const baseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 export interface User {
   id: number;

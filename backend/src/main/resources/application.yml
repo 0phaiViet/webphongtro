@@ -1,14 +1,14 @@
 debug: false
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
   servlet:
     session:
       timeout: 8h
       cookie:
         name: TROVUI_SESSION
         http-only: true
-        same-site: lax
+        same-site: ${COOKIE_SAME_SITE:lax}
         secure: ${COOKIE_SECURE:false}
 spring:
   application:
@@ -19,6 +19,7 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 8
+      max-lifetime: ${DB_MAX_LIFETIME:1500000}
   flyway:
     enabled: true
   jackson:

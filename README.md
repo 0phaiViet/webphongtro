@@ -5,7 +5,7 @@ Hệ thống quản lý và hỗ trợ tìm kiếm phòng trọ cho **chủ tr�
 - **Frontend:** React, TypeScript, Tailwind CSS, Vite.
 - **Backend:** Java Spring Boot, Spring Security, JDBC, Flyway.
 - **AI service:** Python, FastAPI, OpenAI SDK.
-- **Database:** MySQL.
+- **Database:** MySQL-compatible (MySQL local khi phát triển, TiDB Cloud khi deploy).
 
 ## Cấu trúc repository
 
@@ -16,6 +16,8 @@ webphongtro/
 ├── ai-service/     # Package Python/FastAPI và kiểm thử chatbot
 ├── scripts/        # Khởi tạo database, chạy/dừng/kiểm tra dịch vụ local
 ├── docs/           # Kiến trúc, hướng dẫn phát triển, API và database
+├── render.yaml     # Blueprint cho Spring Boot API và Python AI trên Render
+├── vercel.json     # Build frontend và proxy API cho Vercel
 ├── .local/         # Dữ liệu MySQL, bí mật, log, cache; không commit
 ├── .env.example    # Mẫu cấu hình chung
 ├── package.json    # Npm workspace và các lệnh chạy từ gốc
@@ -75,5 +77,7 @@ Dừng Vite bằng `Ctrl+C` ở terminal chạy frontend. Đặt `VITE_USE_API=f
 - [Hợp đồng REST API](docs/api.md)
 - [Database và sơ đồ quan hệ](docs/database.md)
 - [Quản trị và kiểm duyệt tin phòng trọ](docs/moderation.md)
+- [Deploy TiDB Cloud + Render + Vercel](docs/deployment.md)
+- [SQL tạo schema và dữ liệu mẫu TiDB](database/tidb-cloud-setup.sql)
 
 Chatbot dùng quy tắc trên dữ liệu hệ thống khi chưa có OpenAI API key. QR ngân hàng cần thông tin nhận tiền do chủ trọ cấu hình; đối soát thanh toán hiện thực hiện thủ công. Chi tiết phạm vi và giới hạn nằm trong hướng dẫn phát triển.

@@ -60,7 +60,9 @@ public class SecurityConfig {
   SecurityFilterChain security(
     HttpSecurity http,
     SecurityContextRepository contexts,
-    @Value("${app.cors-origins}") String origins
+    @Value("${app.cors-origins}") String origins,
+    @Value("${server.servlet.session.cookie.same-site:lax}") String cookieSameSite,
+    @Value("${server.servlet.session.cookie.secure:false}") boolean cookieSecure
   ) throws Exception {
     var cors = new CorsConfiguration();
     cors.setAllowedOrigins(Arrays.asList(origins.split(",")));
@@ -71,6 +73,9 @@ public class SecurityConfig {
     source.registerCorsConfiguration("/api/**", cors);
     var csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
     csrfRepository.setCookiePath("/");
+    csrfRepository.setCookieCustomizer(cookie ->
+      cookie.sameSite(cookieSameSite).secure(cookieSecure)
+    );
     return http
       .cors(c -> c.configurationSource(source))
       .csrf(c ->

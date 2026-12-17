@@ -44,7 +44,7 @@ public class AuthController {
   @GetMapping("/health")
   Map<String, Object> health() {
     db.jdbc.queryForObject("SELECT 1", Integer.class);
-    return Map.of("status", "ok", "database", "mysql");
+    return Map.of("status", "ok", "database", "mysql-compatible");
   }
 
   @GetMapping("/auth/csrf")
