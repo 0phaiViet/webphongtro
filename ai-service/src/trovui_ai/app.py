@@ -92,7 +92,7 @@ def extract(text: str) -> tuple[Criteria, str]:
                 url,
                 headers={"x-goog-api-key": key},
                 json=payload,
-                timeout=25.0,
+                timeout=35.0,
             )
             if response.status_code != 503 or attempt == 2:
                 break
