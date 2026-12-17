@@ -121,6 +121,17 @@ def extract(text: str) -> tuple[Criteria, str]:
             amenities=parsed.get("amenities") or [],
         )
         return criteria, "gemini"
+    except httpx.HTTPStatusError as error:
+        try:
+            provider_status = response.json().get("error", {}).get("status", "unknown")
+        except (ValueError, AttributeError):
+            provider_status = "unknown"
+        log.warning(
+            "Gemini API request failed: HTTP %s (%s)",
+            error.response.status_code,
+            provider_status,
+        )
+        return local_criteria(text), "rules_fallback"
     except Exception as error:
         # Do not log prompts, keys, headers or provider response bodies.
         log.warning("Gemini extraction failed: %s", type(error).__name__)
