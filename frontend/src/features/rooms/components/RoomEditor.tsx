@@ -36,6 +36,8 @@ export function RoomEditor({
   onSubmit: (room: Room) => void | Promise<void>;
 }) {
   const [image, setImage] = useState(room?.image || roomImages[0]);
+  const [addressValue, setAddressValue] = useState(room?.address || '');
+  const [locationValue, setLocationValue] = useState(room?.district || '');
   const [gallery, setGallery] = useState<GalleryPhoto[]>(() => (room?.images || []).map((item) => ({
     key: `existing-${item.id}`, existingId: item.id, file: undefined as File | undefined, url: item.url,
   })));
@@ -65,7 +67,8 @@ export function RoomEditor({
               id: room?.id || Date.now(),
               title: String(form.get('title')).trim(),
               address: String(form.get('address')).trim(),
-              district: String(form.get('district')),
+              district: String(form.get('district')).trim(),
+              mapUrl: String(form.get('mapUrl')).trim() || undefined,
               price: Number(form.get('price')),
               area: Number(form.get('area')),
               type: String(form.get('type')),
@@ -119,12 +122,8 @@ export function RoomEditor({
             </select>
           </label>
           <label className="field">
-            Khu vực
-            <select name="district" defaultValue={room?.district || 'Thủ Đức'}>
-              {['Bình Thạnh', 'Thủ Đức', 'Phú Nhuận', 'Gò Vấp'].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
+            Phường/xã, quận/huyện, tỉnh/thành phố
+            <input name="district" value={locationValue} onChange={(event) => setLocationValue(event.currentTarget.value)} required maxLength={150} placeholder="Ví dụ: Hải Châu, Đà Nẵng" />
           </label>
           <label className="field">
             Giá thuê (đ / tháng)
@@ -155,13 +154,23 @@ export function RoomEditor({
           Địa chỉ
           <input
             name="address"
-            defaultValue={room?.address}
+            value={addressValue}
+            onChange={(event) => setAddressValue(event.currentTarget.value)}
             required
             maxLength={200}
             pattern=".*\S.*"
             placeholder="Số nhà, tên đường, phường"
           />
         </label>
+        <fieldset className="map-pin-field">
+          <legend>Ghim vị trí trên Google Maps (không bắt buộc)</legend>
+          <p className="subtle">Mở Google Maps, chọn đúng vị trí phòng → Chia sẻ → Sao chép đường liên kết rồi dán vào đây.</p>
+          <a className="button button-outline map-open-button" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([addressValue, locationValue].filter(Boolean).join(', '))}`} target="_blank" rel="noreferrer">Mở Google Maps để chọn vị trí</a>
+          <label className="field">
+            Liên kết chia sẻ vị trí Google Maps
+            <input name="mapUrl" type="url" defaultValue={room?.mapUrl || ''} maxLength={2048} placeholder="https://maps.app.goo.gl/..." />
+          </label>
+        </fieldset>
         <label className="field">
           Mô tả
           <textarea

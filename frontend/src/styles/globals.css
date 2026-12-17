@@ -1774,6 +1774,11 @@ main:focus {
 .detail-image-gallery button { flex: 0 0 82px; padding: 3px; border: 2px solid transparent; border-radius: 8px; background: #fff; cursor: pointer; }
 .detail-image-gallery button.selected { border-color: #648e4e; }
 .detail-image-gallery img { display: block; width: 100%; aspect-ratio: 1.25; object-fit: cover; border-radius: 5px; }
+.map-pin-field { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
+.map-pin-field legend { padding: 0 6px; font-weight: 650; color: var(--dark); }
+.map-pin-field .subtle { margin: 0; }
+.map-open-button { width: fit-content; text-decoration: none; }
+.map-directions-button { display: inline-flex; width: fit-content; margin: 8px 0 14px; text-decoration: none; }
 .form-error {
   font-size: 10px;
   color: #b56759;

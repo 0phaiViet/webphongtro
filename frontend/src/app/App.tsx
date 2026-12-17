@@ -565,6 +565,7 @@ export default function App() {
                       <p className="subtle">
                         {r.address}, {r.district}
                       </p>
+                      {r.mapUrl && <a className="button button-outline map-directions-button" href={r.mapUrl} target="_blank" rel="noreferrer">Mở vị trí trên Google Maps</a>}
                       <div className="rental-facts">
                         <span>
                           Tiền thuê<strong>{money(r.rent)} / tháng</strong>
@@ -855,6 +856,7 @@ export default function App() {
 
 function ProfilePage({ user, onSaved }: { user: User; onSaved: (user: User) => void }) {
   const [profile, setProfile] = useState<User>(user);
+  const [changePasswordPage, setChangePasswordPage] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -872,6 +874,15 @@ function ProfilePage({ user, onSaved }: { user: User; onSaved: (user: User) => v
       active = false;
     };
   }, []);
+  if (changePasswordPage) return (
+    <section className="profile-page">
+      <div className="page-intro">
+        <div><span className="eyebrow">BẢO MẬT TÀI KHOẢN</span><h1>Đổi mật khẩu</h1><p>Cập nhật mật khẩu để bảo vệ tài khoản của bạn.</p></div>
+        <button className="button button-outline" onClick={() => setChangePasswordPage(false)}>Quay lại trang cá nhân</button>
+      </div>
+      <PasswordChangeForm />
+    </section>
+  );
   return (
     <section className="profile-page">
       <div className="page-intro">
@@ -992,7 +1003,44 @@ function ProfilePage({ user, onSaved }: { user: User; onSaved: (user: User) => v
           {busy ? 'Đang lưu...' : 'Lưu thay đổi'}
         </button>
       </form>
+      <button className="button button-outline password-open-button" onClick={() => setChangePasswordPage(true)}>Đổi mật khẩu</button>
     </section>
+  );
+}
+
+function PasswordChangeForm() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  return (
+    <form className="panel profile-form password-change-form" onSubmit={async (event) => {
+      event.preventDefault();
+      const target = event.currentTarget;
+      const form = new FormData(target);
+      const currentPassword = String(form.get('currentPassword'));
+      const newPassword = String(form.get('newPassword'));
+      if (newPassword !== String(form.get('confirmPassword'))) { setError('Mật khẩu xác nhận chưa trùng khớp.'); setSaved(false); return; }
+      setBusy(true); setError(''); setSaved(false);
+      try {
+        await api.auth.changePassword(currentPassword, newPassword);
+        target.reset();
+        setSaved(true);
+      } catch (e) { setError(errorText(e)); }
+      finally { setBusy(false); }
+    }}>
+      <div className="password-section-heading">
+        <div><span className="eyebrow">BẢO MẬT</span><h2>Đổi mật khẩu</h2></div>
+        <p className="subtle">Dùng mật khẩu mới dài ít nhất 10 ký tự.</p>
+      </div>
+      <div className="profile-fields">
+        <label className="field">Mật khẩu hiện tại<input name="currentPassword" type="password" autoComplete="current-password" maxLength={72} required /></label>
+        <label className="field">Mật khẩu mới<input name="newPassword" type="password" autoComplete="new-password" minLength={10} maxLength={72} required /></label>
+        <label className="field">Nhập lại mật khẩu mới<input name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={72} required /></label>
+      </div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {saved && <p className="profile-saved" role="status">Đã đổi mật khẩu thành công.</p>}
+      <button className="button button-primary" disabled={busy}>{busy ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}</button>
+    </form>
   );
 }
 
@@ -1067,6 +1115,12 @@ function AuthScreen({
   error: string;
 }) {
   const [register, setRegister] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [codeVerified, setCodeVerified] = useState(false);
+  const [email, setEmail] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetCode, setResetCode] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState('');
@@ -1092,9 +1146,15 @@ function AuthScreen({
           <Brand />
         </div>
         <span className="eyebrow">CHÀO MỪNG BẠN</span>
-        <h2>{register ? 'Bắt đầu cùng Trọ Vui' : 'Thật vui khi gặp lại bạn'}</h2>
+        <h2>{forgot ? !codeSent ? 'Quên mật khẩu' : !codeVerified ? 'Nhập mã xác nhận' : 'Đặt mật khẩu mới' : register ? 'Bắt đầu cùng Trọ Vui' : 'Thật vui khi gặp lại bạn'}</h2>
         <p className="subtle">
-          {register
+          {forgot
+            ? !codeSent
+              ? 'Nhập email tài khoản để nhận mã xác nhận.'
+              : !codeVerified
+                ? `Nhập mã 6 số đã gửi đến ${resetEmail}.`
+                : 'Mã đã được xác nhận. Tạo mật khẩu mới cho tài khoản.'
+            : register
             ? 'Tạo tài khoản để tìm phòng hoặc quản lý nhà trọ.'
             : 'Đăng nhập để tiếp tục hành trình của bạn.'}
         </p>
@@ -1107,7 +1167,30 @@ function AuthScreen({
             setNotice('');
             setPending(true);
             try {
-              if (register) {
+              if (forgot) {
+                if (!codeSent) {
+                  const requestedEmail = String(data.get('email')).trim();
+                  await api.auth.requestPasswordReset(requestedEmail);
+                  setResetEmail(requestedEmail);
+                  setCodeSent(true);
+                  setNotice('Nếu email có tài khoản, mã xác nhận gồm 6 số đã được gửi. Mã có hiệu lực trong 10 phút.');
+                } else if (!codeVerified) {
+                  const code = String(data.get('code'));
+                  await api.auth.verifyPasswordResetCode(resetEmail, code);
+                  setResetCode(code);
+                  setCodeVerified(true);
+                  setNotice('Mã xác nhận chính xác. Bây giờ hãy tạo mật khẩu mới.');
+                } else {
+                  const password = String(data.get('newPassword'));
+                  if (password !== String(data.get('confirmPassword'))) throw new Error('Mật khẩu xác nhận chưa trùng khớp.');
+                  await api.auth.resetPassword(resetEmail, resetCode, password);
+                  setForgot(false);
+                  setCodeSent(false);
+                  setCodeVerified(false);
+                  setResetCode('');
+                  setNotice('Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.');
+                }
+              } else if (register) {
                 await api.auth.register({
                   name: String(data.get('name')),
                   email: String(data.get('email')),
@@ -1128,7 +1211,7 @@ function AuthScreen({
             }
           }}
         >
-          {register && (
+          {register && !forgot && (
             <>
               <label className="field">
                 Họ tên
@@ -1143,7 +1226,7 @@ function AuthScreen({
               </label>
             </>
           )}
-          <label className="field">
+          {(!forgot || !codeSent) && <label className="field">
             Email
             <input
               name="email"
@@ -1152,9 +1235,16 @@ function AuthScreen({
               required
               maxLength={190}
               placeholder="ban@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.currentTarget.value)}
             />
-          </label>
-          <label className="field">
+          </label>}
+          {forgot && codeSent && !codeVerified && <label className="field">Mã xác nhận<input name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} required value={resetCode} onChange={(event) => setResetCode(event.currentTarget.value)} placeholder="6 chữ số trong email" /></label>}
+          {forgot && codeVerified && <>
+            <label className="field">Mật khẩu mới<input name="newPassword" type="password" autoComplete="new-password" minLength={10} maxLength={72} required placeholder="Ít nhất 10 ký tự" /></label>
+            <label className="field">Nhập lại mật khẩu mới<input name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={72} required /></label>
+          </>}
+          {!forgot && <label className="field">
             Mật khẩu
             <input
               name="password"
@@ -1165,7 +1255,7 @@ function AuthScreen({
               maxLength={72}
               placeholder={register ? 'Ít nhất 10 ký tự' : 'Mật khẩu của bạn'}
             />
-          </label>
+          </label>}
           {(error || serverError) && (
             <p className="form-error" role="alert">
               {error || serverError}
@@ -1177,21 +1267,30 @@ function AuthScreen({
             </div>
           )}
           <button disabled={pending} className="button button-primary">
-            {pending ? 'Đang xử lý...' : register ? 'Tạo tài khoản' : 'Đăng nhập'}
+            {pending ? 'Đang xử lý...' : forgot ? !codeSent ? 'Gửi mã xác nhận' : !codeVerified ? 'Xác nhận mã' : 'Đặt lại mật khẩu' : register ? 'Tạo tài khoản' : 'Đăng nhập'}
           </button>
         </form>
-        <p className="auth-switch">
-          {register ? 'Đã có tài khoản?' : 'Bạn chưa có tài khoản?'}{' '}
-          <button
-            onClick={() => {
-              setRegister(!register);
-              setError('');
-              setNotice('');
-            }}
-          >
-            {register ? 'Đăng nhập' : 'Đăng ký ngay'}
-          </button>
-        </p>
+        {forgot ? (
+          <>
+            {codeSent && !codeVerified && <p className="auth-switch"><button type="button" disabled={pending} onClick={async () => {
+              setError(''); setNotice(''); setPending(true);
+              try { await api.auth.requestPasswordReset(resetEmail); setResetCode(''); setNotice('Nếu email có tài khoản, mã xác nhận mới đã được gửi. Mã mới có hiệu lực trong 10 phút.'); }
+              catch (e) { setError(errorText(e)); }
+              finally { setPending(false); }
+            }}>Gửi lại mã</button><span> · </span><button type="button" onClick={() => { setCodeSent(false); setError(''); setNotice(''); }}>Đổi email</button></p>}
+            <p className="auth-switch"><button type="button" onClick={() => { setForgot(false); setCodeSent(false); setCodeVerified(false); setResetCode(''); setError(''); setNotice(''); }}>Quay lại đăng nhập</button></p>
+          </>
+        ) : (
+          <>
+            <p className="auth-switch">
+              {register ? 'Đã có tài khoản?' : 'Bạn chưa có tài khoản?'}{' '}
+              <button type="button" onClick={() => { setRegister(!register); setError(''); setNotice(''); }}>
+                {register ? 'Đăng nhập' : 'Đăng ký ngay'}
+              </button>
+            </p>
+            {!register && <p className="auth-switch"><button type="button" onClick={() => { setResetEmail(email); setForgot(true); setError(''); setNotice(''); }}>Quên mật khẩu?</button></p>}
+          </>
+        )}
       </section>
     </div>
   );
@@ -1240,6 +1339,7 @@ function LiveRoom({
       <p className="subtle">
         {room.address}, {room.district}
       </p>
+      {room.mapUrl && <a className="button button-outline map-directions-button" href={room.mapUrl} target="_blank" rel="noreferrer">Mở vị trí trên Google Maps</a>}
       <div className="detail-section">
         <h3>Về căn phòng</h3>
         <p>{room.description}</p>

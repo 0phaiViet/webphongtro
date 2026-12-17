@@ -4,7 +4,7 @@ Hệ thống quản lý và hỗ trợ tìm kiếm phòng trọ cho **chủ tr�
 
 - **Frontend:** React, TypeScript, Tailwind CSS, Vite.
 - **Backend:** Java Spring Boot, Spring Security, JDBC, Flyway.
-- **AI service:** Python, FastAPI, OpenAI SDK.
+- **AI service:** Python, FastAPI, Google Gemini API.
 - **Database:** MySQL-compatible (MySQL local khi phát triển, TiDB Cloud khi deploy).
 
 ## Cấu trúc repository
@@ -80,4 +80,4 @@ Dừng Vite bằng `Ctrl+C` ở terminal chạy frontend. Đặt `VITE_USE_API=f
 - [Deploy TiDB Cloud + Render + Vercel](docs/deployment.md)
 - [SQL tạo schema và dữ liệu mẫu TiDB](database/tidb-cloud-setup.sql)
 
-Chatbot dùng quy tắc trên dữ liệu hệ thống khi chưa có OpenAI API key. QR ngân hàng cần thông tin nhận tiền do chủ trọ cấu hình; đối soát thanh toán hiện thực hiện thủ công. Chi tiết phạm vi và giới hạn nằm trong hướng dẫn phát triển.
+Chatbot dùng quy tắc trên dữ liệu hệ thống khi chưa có Gemini API key. QR ngân hàng cần thông tin nhận tiền do chủ trọ cấu hình; đối soát thanh toán hiện thực hiện thủ công. Chi tiết phạm vi và giới hạn nằm trong hướng dẫn phát triển.

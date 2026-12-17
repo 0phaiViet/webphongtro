@@ -26,6 +26,24 @@ public final class Requests {
     }
   }
 
+  public record ForgotPassword(@NotBlank @Email @Size(max = 190) String email) {}
+
+  public record VerifyPasswordCode(
+    @NotBlank @Email @Size(max = 190) String email,
+    @NotBlank @Pattern(regexp = "[0-9]{6}") String code
+  ) {}
+
+  public record ResetPassword(
+    @NotBlank @Email @Size(max = 190) String email,
+    @NotBlank @Pattern(regexp = "[0-9]{6}") String code,
+    @NotBlank @Size(min = 10, max = 72) String password
+  ) {}
+
+  public record ChangePassword(
+    @NotBlank @Size(max = 72) String currentPassword,
+    @NotBlank @Size(min = 10, max = 72) String newPassword
+  ) {}
+
   public record ProfileInput(
     @NotBlank @Size(max = 100) String name,
     @Size(max = 20) String phone,
@@ -37,11 +55,12 @@ public final class Requests {
   public record RoomInput(
     @NotBlank @Size(max = 100) String title,
     @NotBlank @Size(max = 200) String address,
-    @NotBlank @Size(max = 80) String district,
+    @NotBlank @Size(max = 150) String district,
     @NotNull @Min(100000) @Max(100000000) Long price,
     @NotNull @Min(5) @Max(500) Integer area,
     @NotNull @Pattern(regexp = "Phòng trọ|Studio|Căn hộ mini") String type,
     @NotNull @Size(max = 10) List<@NotBlank @Size(max = 40) String> amenities,
+    @Size(max = 2048) String mapUrl,
     @Size(max = 30) String tag,
     @NotNull @Pattern(regexp = "available|occupied|maintenance") String status,
     @NotBlank @Size(max = 2000) String description

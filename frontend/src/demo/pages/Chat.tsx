@@ -45,10 +45,10 @@ export default function Chat({ role, rooms, invoices, onOpen }: Props) {
     setMessages((previous) => [...previous, { id: Date.now(), role: 'user', content: question }]);
     setThinking(true);
     const normalized = normalize(question);
-    const district =
-      ['Bình Thạnh', 'Thủ Đức', 'Phú Nhuận', 'Gò Vấp'].find((item) =>
-        normalized.includes(normalize(item)),
-      ) || criteria.district;
+    const requestedLocation = normalized.match(
+      /\b(?:o|tai|khu vuc)\s+(.+?)(?=,|\s+(?:duoi|toi da|gia|ngan sach|co|can|studio|phong|voi)\b|$)/,
+    )?.[1];
+    const district = requestedLocation || criteria.district;
     const type = normalized.includes('studio')
       ? 'Studio'
       : normalized.includes('can ho mini')
@@ -122,7 +122,7 @@ export default function Chat({ role, rooms, invoices, onOpen }: Props) {
             (room) =>
               room.status === 'available' &&
               (!nextCriteria.type || room.type === nextCriteria.type) &&
-              (!nextCriteria.district || room.district === nextCriteria.district) &&
+              (!nextCriteria.district || normalize(room.district).includes(normalize(nextCriteria.district))) &&
               (!nextCriteria.maxPrice || room.price <= nextCriteria.maxPrice) &&
               nextCriteria.amenities.every((item) => room.amenities.includes(item)),
           )

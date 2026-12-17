@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import vn.trovui.common.ApiException;
 import vn.trovui.common.Database;
 import vn.trovui.dto.Requests;
+import vn.trovui.service.PasswordService;
 
 @RestController
 @RequestMapping("/api")
@@ -25,6 +26,7 @@ public class AuthController {
   private final PasswordEncoder encoder;
   private final AuthenticationManager manager;
   private final SecurityContextRepository contexts;
+  private final PasswordService passwords;
   private final Map<String, Attempt> attempts = new ConcurrentHashMap<>();
 
   private record Attempt(Instant start, int count) {}
@@ -33,12 +35,14 @@ public class AuthController {
     Database db,
     PasswordEncoder encoder,
     AuthenticationManager manager,
-    SecurityContextRepository contexts
+    SecurityContextRepository contexts,
+    PasswordService passwords
   ) {
     this.db = db;
     this.encoder = encoder;
     this.manager = manager;
     this.contexts = contexts;
+    this.passwords = passwords;
   }
 
   @GetMapping("/health")
@@ -79,6 +83,36 @@ public class AuthController {
       actor.id()
     );
     return profile(auth);
+  }
+
+  @PutMapping("/profile/password")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void changePassword(@Valid @RequestBody Requests.ChangePassword input, Authentication auth) {
+    passwords.change(db.actor(auth), input.currentPassword(), input.newPassword());
+  }
+
+  @PostMapping("/auth/password/forgot")
+  Map<String, String> forgotPassword(
+    @Valid @RequestBody Requests.ForgotPassword input,
+    HttpServletRequest req
+  ) {
+    limit("password-forgot:" + req.getRemoteAddr(), 5);
+    passwords.requestReset(input.email());
+    return Map.of("message", "Nếu email có tài khoản, hướng dẫn đặt lại mật khẩu sẽ được gửi đến email đó.");
+  }
+
+  @PostMapping("/auth/password/reset")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void resetPassword(@Valid @RequestBody Requests.ResetPassword input, HttpServletRequest req) {
+    limit("password-reset:" + req.getRemoteAddr(), 5);
+    passwords.reset(input.email(), input.code(), input.password());
+  }
+
+  @PostMapping("/auth/password/verify")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void verifyPasswordCode(@Valid @RequestBody Requests.VerifyPasswordCode input, HttpServletRequest req) {
+    limit("password-reset:" + req.getRemoteAddr(), 5);
+    passwords.verifyResetCode(input.email(), input.code());
   }
 
   @PostMapping("/auth/register")
@@ -122,6 +156,10 @@ public class AuthController {
   }
 
   private void limit(String ip) {
+    limit(ip, 30);
+  }
+
+  private void limit(String ip, int maxPerMinute) {
     Instant now = Instant.now();
     if (attempts.size() > 10000) attempts
       .entrySet()
@@ -131,7 +169,7 @@ public class AuthController {
         ? new Attempt(now, 1)
         : new Attempt(old.start(), old.count() + 1)
     );
-    if (attempt.count() > 30) throw new ApiException(
+    if (attempt.count() > maxPerMinute) throw new ApiException(
       HttpStatus.TOO_MANY_REQUESTS,
       "Bạn thao tác quá nhanh. Vui lòng thử lại sau một phút."
     );

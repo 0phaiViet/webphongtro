@@ -72,7 +72,7 @@ export default function Discover({
         (quick === 'Có ban công' && room.amenities.includes('Ban công'));
       return (
         matchesQuery &&
-        (!applied.district || room.district === applied.district) &&
+        (!applied.district || normalize(room.district).includes(normalize(applied.district))) &&
         priceMatches &&
         quickMatches &&
         (!filters.type || room.type === filters.type) &&
@@ -124,7 +124,7 @@ export default function Discover({
         {!savedOnly && (
           <span className="city-pill">
             <MapPin size={14} />
-            TP. Hồ Chí Minh
+            Toàn quốc
             <ChevronDown size={13} />
           </span>
         )}
@@ -219,17 +219,14 @@ export default function Discover({
           <label className="search-select">
             <MapPin size={18} />
             <span>
-              <small>Khu vực</small>
-              <select
+              <small>Khu vực trên toàn quốc</small>
+              <input
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
-                aria-label="Chọn khu vực"
-              >
-                <option value="">Tất cả quận, huyện</option>
-                {['Bình Thạnh', 'Thủ Đức', 'Phú Nhuận', 'Gò Vấp'].map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
+                aria-label="Tìm phường xã, quận huyện, tỉnh thành"
+                maxLength={150}
+                placeholder="Tỉnh/thành phố, quận/huyện..."
+              />
             </span>
           </label>
           <label className="search-select price-select">

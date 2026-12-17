@@ -86,7 +86,10 @@ public class SecurityConfig {
       .securityContext(c -> c.securityContextRepository(contexts))
       .authorizeHttpRequests(a ->
         a
-          .requestMatchers("/api/health", "/api/auth/csrf", "/api/auth/login", "/api/auth/register")
+          .requestMatchers(
+            "/api/health", "/api/auth/csrf", "/api/auth/login", "/api/auth/register",
+            "/api/auth/password/forgot", "/api/auth/password/reset", "/api/auth/password/verify"
+          )
           .permitAll()
           .requestMatchers("/api/admin/**")
           .hasRole("ADMIN")

@@ -105,5 +105,5 @@ flowchart LR
   UI[frontend React] -->|/api, session và CSRF| API[backend Spring Boot]
   API --> DB[(MySQL)]
   API -->|Dữ liệu được phép xem, shared token| AI[ai-service FastAPI]
-  AI -->|Phân tích tiêu chí khi có API key| OpenAI[OpenAI API]
+  AI -->|Phân tích tiêu chí khi có API key| Gemini[Google Gemini API]
 ```

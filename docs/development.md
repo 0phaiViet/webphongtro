@@ -68,27 +68,27 @@ Khi chưa cấu hình, hệ thống thông báo rõ và không tạo tài khoả
 
 Hiện **đối soát thủ công**: chủ trọ chỉ xác nhận đã thu sau khi kiểm tra giao dịch thực tế, kèm ghi chú. Chưa có webhook ngân hàng, chưa tự động xác nhận tiền vào. Quét QR hoặc mở hóa đơn không làm hóa đơn chuyển sang đã thanh toán.
 
-## Chatbot và OpenAI
+## Chatbot và Gemini
 
 Spring Boot lấy danh sách phòng/hóa đơn mà tài khoản được phép xem, rồi gửi dữ liệu sang Python bằng shared token. Python không kết nối trực tiếp MySQL và không thực thi SQL do AI tạo.
 
 - Không có API key: lọc dữ liệu bằng quy tắc tiếng Việt; giao diện hiển thị chế độ tương ứng.
-- Có API key: OpenAI Responses API + Structured Outputs phân tích khu vực, ngân sách, loại phòng và tiện ích; kết quả được lọc lại từ dữ liệu hệ thống.
+- Có API key: Gemini API structured output phân tích khu vực, ngân sách, loại phòng và tiện ích; kết quả được lọc lại từ dữ liệu hệ thống.
 - Tra cứu hóa đơn/tổng quan: số liệu lấy từ database, không để mô hình tự tính hoặc tự tạo số liệu.
-- Lỗi OpenAI: dùng quy tắc dự phòng với `provider=rules_fallback`.
+- Lỗi Gemini: dùng quy tắc dự phòng với `provider=rules_fallback`.
 
 Thêm vào `.env.local` ở gốc dự án (giữ nguyên các dòng `VITE_*`):
 
 ```dotenv
-OPENAI_API_KEY=your-real-key
-OPENAI_MODEL=gpt-4.1-mini
+GEMINI_API_KEY=your-real-key
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Sau đó chạy lại `npm.cmd run stack:start`. Không thêm tiền tố `VITE_` vào khóa bí mật. Shared token nội bộ và mật khẩu MySQL được script sinh ngẫu nhiên trong `.local/app.env`.
 
-**Chưa kiểm thử gọi OpenAI thật vì chưa được cấu hình API key.** Đã kiểm thử luồng Python, lọc dữ liệu thật và nhánh dự phòng khi provider lỗi. Phần OpenAI hiện phục vụ trích xuất tiêu chí và kết quả gợi ý; chưa phải trợ lý thực hiện thao tác quản lý bằng ngôn ngữ tự nhiên.
+**Chưa kiểm thử gọi Gemini thật vì chưa được cấu hình API key.** Đã kiểm thử luồng Python, lọc dữ liệu thật và nhánh dự phòng khi provider lỗi. Phần Gemini hiện phục vụ trích xuất tiêu chí và kết quả gợi ý; chưa phải trợ lý thực hiện thao tác quản lý bằng ngôn ngữ tự nhiên.
 
-Tài liệu tham khảo: [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [Spring Boot](https://docs.spring.io/spring-boot/3.5/system-requirements.html), [VietQR](https://www.vietqr.io/).
+Tài liệu tham khảo: [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output), [Spring Boot](https://docs.spring.io/spring-boot/3.5/system-requirements.html), [VietQR](https://www.vietqr.io/).
 
 ## Cấu hình
 
@@ -115,7 +115,7 @@ npm.cmd run test:fullstack
 
 - `build`: kiểm tra TypeScript + đóng gói frontend vào `frontend/dist/`.
 - `backend:test`: kiểm thử REST API, đăng nhập/session/CSRF, phân quyền, hóa đơn, vòng đời hợp đồng trên **MySQL thật**. Thay đổi dữ liệu trong mỗi test được rollback. Cần dữ liệu phát triển, không chạy trên database production.
-- `ai:test`: kiểm tra xác thực nội bộ, gợi ý theo khu vực/ngân sách/loại, số liệu hóa đơn và nhánh dự phòng OpenAI.
+- `ai:test`: kiểm tra xác thực nội bộ, gợi ý theo khu vực/ngân sách/loại, số liệu hóa đơn và nhánh dự phòng Gemini.
 - `test:e2e`: các luồng frontend demo, tự mở Vite ở 5173 với `VITE_USE_API=false`.
 - `test:fullstack`: luồng frontend/API/MySQL/Python, tự mở Vite ở 5174; yêu cầu backend và AI đang chạy.
 
