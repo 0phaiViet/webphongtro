@@ -83,6 +83,7 @@ def extract(text: str) -> tuple[Criteria, str]:
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "maxOutputTokens": 500,
+                "thinkingConfig": {"thinkingLevel": "MINIMAL"},
             },
         }
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
