@@ -1,11 +1,12 @@
--- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V5) và bộ dữ liệu demo local.
+-- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V6) và bộ dữ liệu demo local.
 -- Database đích: trovui. File có thể chạy lại; DDL dùng IF NOT EXISTS,
 -- dữ liệu mẫu dùng INSERT IGNORE/NOT EXISTS để tránh nhân đôi.
 --
 -- Cách khuyến nghị khi deploy: khởi động API một lần để Flyway tạo schema,
 -- sau đó chạy file này để nạp dữ liệu demo. Nếu chạy file trên DB trống TRƯỚC
--- Flyway, hãy đặt SPRING_FLYWAY_ENABLED=false cho API; nếu không, Flyway sẽ
--- cố chạy V1 trên các bảng đã tạo và báo lỗi.
+-- Flyway đầu tiên, đặt tạm SPRING_FLYWAY_BASELINE_ON_MIGRATE=true và
+-- SPRING_FLYWAY_BASELINE_VERSION=5 trên API; tắt baseline-on-migrate sau khi
+-- API khởi động thành công.
 --
 -- Tài khoản demo (cả 5 tài khoản): TroVui!2026Local
 -- Đổi mật khẩu demo và xóa dữ liệu mẫu trước khi dùng website với dữ liệu thật.
@@ -68,6 +69,18 @@ CREATE TABLE IF NOT EXISTS room_amenities (
   amenity VARCHAR(40) NOT NULL,
   PRIMARY KEY (room_id, amenity),
   CONSTRAINT fk_amenity_room FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS room_images (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  room_id BIGINT NOT NULL,
+  sort_order INT NOT NULL,
+  is_thumbnail BOOLEAN NOT NULL DEFAULT FALSE,
+  content_type VARCHAR(40) NOT NULL,
+  image_data MEDIUMBLOB NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_room_image_room FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE,
+  INDEX idx_room_images_order (room_id, sort_order)
 );
 
 CREATE TABLE IF NOT EXISTS rentals (

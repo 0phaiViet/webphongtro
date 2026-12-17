@@ -15,6 +15,10 @@ export interface Room {
   type: string;
   amenities: string[];
   image: string;
+  images?: RoomImage[];
+  imageUploads?: File[];
+  imageManifest?: { existingId?: number; uploadIndex?: number }[];
+  thumbnailIndex?: number;
   tag?: string;
   status: RoomStatus;
   ownerManaged: boolean;
@@ -23,6 +27,12 @@ export interface Room {
   reviewNote?: string | null;
   submissionVersion?: number;
   reviewedAt?: string | null;
+}
+
+export interface RoomImage {
+  id: number;
+  url: string;
+  thumbnail: boolean;
 }
 
 export interface Invoice {

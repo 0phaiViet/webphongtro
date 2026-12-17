@@ -42,11 +42,12 @@ public final class Requests {
     @NotNull @Min(5) @Max(500) Integer area,
     @NotNull @Pattern(regexp = "Phòng trọ|Studio|Căn hộ mini") String type,
     @NotNull @Size(max = 10) List<@NotBlank @Size(max = 40) String> amenities,
-    @NotBlank @Size(max = 1000) @Pattern(regexp = "https://.+") String image,
     @Size(max = 30) String tag,
     @NotNull @Pattern(regexp = "available|occupied|maintenance") String status,
     @NotBlank @Size(max = 2000) String description
   ) {}
+
+  public record RoomImageRef(Long existingId, Integer uploadIndex) {}
 
   public record ReviewInput(
     @NotNull @Pattern(regexp = "approved|rejected|hidden") String action,

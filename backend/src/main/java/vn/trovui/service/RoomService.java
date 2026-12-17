@@ -3,8 +3,14 @@ package vn.trovui.service;
 import static vn.trovui.common.Database.*;
 
 import java.util.*;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import vn.trovui.common.ApiException;
 import vn.trovui.common.Database;
 import vn.trovui.dto.Requests;
@@ -94,6 +100,18 @@ public class RoomService {
         id
       )
     );
+    List<Map<String, Object>> images = db.rows(
+      "SELECT id,is_thumbnail AS thumbnail FROM room_images WHERE room_id=? ORDER BY sort_order,id",
+      id
+    );
+    for (Map<String, Object> image : images) {
+      long imageId = number(image, "id");
+      image.put("url", "/api/rooms/" + id + "/images/" + imageId);
+    }
+    row.put("images", images);
+    images.stream().filter(i -> Boolean.TRUE.equals(i.get("thumbnail"))).findFirst().ifPresent(i ->
+      row.put("image", i.get("url"))
+    );
     if (actor == null || (!actor.role().equals("admin") && number(row, "ownerId") != actor.id())) {
       row.remove("reviewNote");
       row.remove("reviewedAt");
@@ -127,7 +145,7 @@ public class RoomService {
   }
 
   @Transactional
-  public Map<String, Object> create(Requests.RoomInput input, Actor actor) {
+  public Map<String, Object> create(Requests.RoomInput input, Actor actor, List<MultipartFile> uploads, List<Requests.RoomImageRef> manifest, int thumbnailIndex) {
     actor.landlord();
     if ("occupied".equals(input.status())) throw ApiException.bad(
       "Hãy tạo hợp đồng để chuyển phòng sang trạng thái đang thuê."
@@ -148,21 +166,23 @@ public class RoomService {
       input.price(),
       input.area(),
       input.type(),
-      input.image(),
+      "",
       input.tag(),
       input.status(),
       input.description().trim()
     );
+    saveImages(id, manifest, uploads, thumbnailIndex);
     amenities(id, input.amenities());
     moderation.recordSubmission(id, actor, "Chủ trọ đăng tin mới.");
     return get(id, actor);
   }
 
   @Transactional
-  public Map<String, Object> update(long id, Requests.RoomInput input, Actor actor) {
+  public Map<String, Object> update(long id, Requests.RoomInput input, Actor actor, List<MultipartFile> uploads, List<Requests.RoomImageRef> manifest, int thumbnailIndex) {
     owns(id, actor);
     var original = db.one(SELECT + "WHERE id=? FOR UPDATE", id);
     boolean changed = materialChanged(id, original, input);
+    changed |= saveImages(id, manifest, uploads, thumbnailIndex);
     boolean active = !db
       .rows("SELECT id FROM rentals WHERE room_id=? AND status='active' FOR UPDATE", id)
       .isEmpty();
@@ -172,14 +192,13 @@ public class RoomService {
         : "Tạo hợp đồng trước khi đánh dấu đang thuê."
     );
     db.jdbc.update(
-      "UPDATE rooms SET title=?,address=?,district=?,price=?,area=?,type=?,image=?,tag=?,status=?,description=? WHERE id=?",
+      "UPDATE rooms SET title=?,address=?,district=?,price=?,area=?,type=?,tag=?,status=?,description=? WHERE id=?",
       input.title().trim(),
       input.address().trim(),
       input.district().trim(),
       input.price(),
       input.area(),
       input.type(),
-      input.image(),
       input.tag(),
       input.status(),
       input.description().trim(),
@@ -204,7 +223,6 @@ public class RoomService {
       number(room, "price") != input.price() ||
       number(room, "area") != input.area() ||
       !Objects.equals(room.get("type"), input.type()) ||
-      !Objects.equals(room.get("image"), input.image()) ||
       !Objects.equals(room.get("tag"), input.tag()) ||
       !Objects.equals(room.get("description"), input.description().trim()) ||
       !new HashSet<>(
@@ -215,6 +233,72 @@ public class RoomService {
         )
       ).equals(new HashSet<>(input.amenities()))
     );
+  }
+
+  private boolean saveImages(long roomId, List<Requests.RoomImageRef> manifest, List<MultipartFile> uploads, int thumbnailIndex) {
+    if (manifest == null || manifest.size() < 4 || manifest.size() > 10) throw ApiException.bad("Mỗi phòng cần từ 4 đến 10 ảnh.");
+    uploads = uploads == null ? List.of() : uploads;
+    if (uploads.size() > 10 || thumbnailIndex < 0 || thumbnailIndex >= manifest.size()) throw ApiException.bad("Danh sách ảnh hoặc ảnh đại diện không hợp lệ.");
+    List<Long> previous = db.jdbc.queryForList("SELECT id FROM room_images WHERE room_id=? ORDER BY sort_order,id", Long.class, roomId);
+    Long previousThumbnail = db.jdbc.query("SELECT id FROM room_images WHERE room_id=? AND is_thumbnail=1", rs -> rs.next() ? rs.getLong(1) : null, roomId);
+    Set<Long> retained = new HashSet<>();
+    Set<Integer> usedUploads = new HashSet<>();
+    List<Long> orderedIds = new ArrayList<>();
+    boolean changed = false;
+    long totalBytes = 0;
+    for (int i = 0; i < manifest.size(); i++) {
+      var ref = manifest.get(i);
+      if (ref == null || (ref.existingId() == null) == (ref.uploadIndex() == null)) throw ApiException.bad("Thứ tự ảnh không hợp lệ.");
+      long imageId;
+      if (ref.existingId() != null) {
+        imageId = ref.existingId();
+        if (!retained.add(imageId) || db.rows("SELECT id FROM room_images WHERE id=? AND room_id=?", imageId, roomId).isEmpty()) throw ApiException.bad("Ảnh đã chọn không thuộc phòng này.");
+      } else {
+        int uploadIndex = ref.uploadIndex();
+        if (uploadIndex < 0 || uploadIndex >= uploads.size() || !usedUploads.add(uploadIndex)) throw ApiException.bad("Tệp ảnh tải lên không hợp lệ.");
+        MultipartFile file = uploads.get(uploadIndex);
+        byte[] bytes;
+        try { bytes = file.getBytes(); } catch (IOException e) { throw ApiException.bad("Không đọc được tệp ảnh."); }
+        if (bytes.length == 0 || bytes.length > 350_000) throw ApiException.bad("Mỗi ảnh sau khi tối ưu phải nhỏ hơn 350 KB.");
+        totalBytes += bytes.length;
+        if (totalBytes > 3_500_000) throw ApiException.bad("Tổng dung lượng ảnh tối đa là 3,5 MB.");
+        if (!validJpeg(bytes)) throw ApiException.bad("Tệp tải lên phải là ảnh JPEG hợp lệ, tối đa 4000 × 4000 điểm ảnh.");
+        imageId = db.insert("INSERT INTO room_images(room_id,sort_order,is_thumbnail,content_type,image_data) VALUES(?,?,?, 'image/jpeg',?)", roomId, i, i == thumbnailIndex, bytes);
+        changed = true;
+      }
+      orderedIds.add(imageId);
+      if (ref.existingId() != null) db.jdbc.update("UPDATE room_images SET sort_order=?,is_thumbnail=? WHERE id=? AND room_id=?", i, i == thumbnailIndex, imageId, roomId);
+    }
+    if (usedUploads.size() != uploads.size()) throw ApiException.bad("Có tệp ảnh chưa được đưa vào danh sách.");
+    Long nextThumbnail = orderedIds.get(thumbnailIndex);
+    if (!previous.equals(orderedIds) || !Objects.equals(previousThumbnail, nextThumbnail)) changed = true;
+    if (previous.size() != retained.size()) changed = true;
+    for (Long oldId : previous) if (!retained.contains(oldId)) db.jdbc.update("DELETE FROM room_images WHERE id=? AND room_id=?", oldId, roomId);
+    long thumbnailId = nextThumbnail;
+    db.jdbc.update("UPDATE room_images SET is_thumbnail=CASE WHEN id=? THEN 1 ELSE 0 END WHERE room_id=?", thumbnailId, roomId);
+    db.jdbc.update("UPDATE rooms SET image=? WHERE id=?", "/api/rooms/" + roomId + "/images/" + thumbnailId, roomId);
+    return changed;
+  }
+
+  private boolean validJpeg(byte[] bytes) {
+    if (bytes.length < 3 || (bytes[0] & 0xff) != 0xff || (bytes[1] & 0xff) != 0xd8 || (bytes[2] & 0xff) != 0xff) return false;
+    try (ImageInputStream stream = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+      if (stream == null) return false;
+      Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
+      if (!readers.hasNext()) return false;
+      ImageReader reader = readers.next();
+      try {
+        reader.setInput(stream, true, true);
+        int width = reader.getWidth(0), height = reader.getHeight(0);
+        return width > 0 && height > 0 && width <= 4000 && height <= 4000 && (long) width * height <= 12_000_000L;
+      } finally { reader.dispose(); }
+    } catch (IOException e) { return false; }
+  }
+
+  @Transactional(readOnly = true)
+  public Map<String, Object> image(long roomId, long imageId, Actor actor) {
+    get(roomId, actor);
+    return db.one("SELECT content_type AS contentType,image_data AS imageData FROM room_images WHERE id=? AND room_id=?", imageId, roomId);
   }
 
   void amenities(long id, List<String> values) {

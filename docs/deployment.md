@@ -15,19 +15,25 @@ DB_USERNAME=<prefix>.<sql-user>
 DB_PASSWORD=<password>
 ```
 
-TiDB Cloud Starter/Essential bắt buộc TLS; Java tin cậy CA hệ thống nên không cần tải CA riêng trên image Debian. Lần đầu backend chạy, Flyway áp dụng các migration `V1`–`V5` để tạo schema. Migrations dùng MySQL tương thích, gồm generated column, foreign keys, temporary table và `ROW_NUMBER()`; nếu cluster báo lỗi migration, dừng deploy và giữ nguyên log để xử lý trước khi retry.
+TiDB Cloud Starter/Essential bắt buộc TLS; Java tin cậy CA hệ thống nên không cần tải CA riêng trên image Debian. Lần đầu backend chạy, Flyway áp dụng các migration `V1`–`V6` để tạo schema. Migrations dùng MySQL tương thích, gồm generated column, foreign keys, temporary table và `ROW_NUMBER()`; nếu cluster báo lỗi migration, dừng deploy và giữ nguyên log để xử lý trước khi retry.
 
 ### Nạp dữ liệu mẫu local
 
-File [database/tidb-cloud-setup.sql](../database/tidb-cloud-setup.sql) chứa đầy đủ schema cuối cùng và dữ liệu demo local: tài khoản, 9 phòng, tiện ích, 2 hợp đồng thuê, 3 hóa đơn và các kết quả duyệt tự động. Các bảng lịch xem, yêu thích, hỗ trợ, chatbot và thanh toán ban đầu để trống như local.
+File [database/tidb-cloud-setup.sql](../database/tidb-cloud-setup.sql) chứa schema hiện tại và dữ liệu demo local: tài khoản, phòng, tiện ích, hợp đồng thuê, hóa đơn và các kết quả duyệt tự động. Các bảng lịch xem, yêu thích, hỗ trợ, chatbot và thanh toán ban đầu để trống như local.
+
+### Cập nhật schema cho ảnh phòng
+
+Ảnh tải lên được tối ưu thành JPEG và lưu trong TiDB, không lưu trên ổ đĩa Render. Trước khi deploy phiên bản có chức năng này, chạy [database/tidb-v6-room-images.sql](../database/tidb-v6-room-images.sql) một lần trong SQL Editor của TiDB Cloud. Bản deploy của dự án đang tắt Flyway trên Render nên API không tự chạy migration V6. Bảng này không xóa hoặc thay đổi dữ liệu phòng hiện tại; phòng cũ sẽ dùng ảnh hiện có cho đến khi chủ trọ chỉnh sửa và thêm bộ ảnh mới.
 
 Để giữ Flyway hoạt động bình thường:
 
 1. Deploy API lần đầu với `BOOTSTRAP_ADMIN=false`; chờ Flyway tạo bảng thành công trên TiDB.
-2. Mở SQL Editor của TiDB Cloud, chọn database `trovui`, rồi mở/chạy file SQL trên.
+2. Mở SQL Editor của TiDB Cloud, chọn database `trovui`, rồi mở/chạy file SQL trên. Nếu backend có bật tải ảnh, chạy thêm file V6 ở phần trên.
 3. Nếu muốn admin production riêng, đặt `ADMIN_EMAIL` thành email khác `admin@trovui.local`, nhập `ADMIN_PASSWORD` mạnh, bật `BOOTSTRAP_ADMIN=true` và redeploy API một lần. Tắt lại `BOOTSTRAP_ADMIN=false` sau khi đăng nhập.
 
-Không chạy file trước Flyway rồi để API khởi động với Flyway bật: các bảng đã tồn tại nhưng Flyway chưa có lịch sử migration. Nếu nạp file trước khi chạy API, phải đặt `SPRING_FLYWAY_ENABLED=false`; khi đó các migration sau này phải được áp dụng thủ công. Dữ liệu đăng nhập demo dùng cùng mật khẩu `TroVui!2026Local` cho tất cả tài khoản, chỉ dùng để thử nghiệm và cần xóa/đổi trước khi đưa dữ liệu thật lên. TiDB tắt kiểm tra `CHECK` constraints mặc định; có thể bật ở cấp cluster nếu muốn database cũng thực thi các điều kiện này. [TiDB CHECK constraints](https://docs.pingcap.com/tidbcloud/constraints/)
+Nếu đã chạy file trước lần khởi động Flyway đầu tiên, schema có sẵn ở mức V5 nhưng chưa có lịch sử migration. Thêm tạm hai biến môi trường trên service API: `SPRING_FLYWAY_BASELINE_ON_MIGRATE=true` và `SPRING_FLYWAY_BASELINE_VERSION=5`, rồi redeploy. Flyway sẽ ghi nhận schema hiện tại là baseline V5 và chỉ chạy các migration có version lớn hơn 5. Sau khi API chạy thành công, xóa hai biến này hoặc đặt `SPRING_FLYWAY_BASELINE_ON_MIGRATE=false`. Chỉ baseline nếu schema được tạo từ đúng file SQL V1–V5 của dự án. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
+
+Dữ liệu đăng nhập demo dùng cùng mật khẩu `TroVui!2026Local` cho tất cả tài khoản, chỉ dùng để thử nghiệm và cần xóa/đổi trước khi đưa dữ liệu thật lên. TiDB tắt kiểm tra `CHECK` constraints mặc định; có thể bật ở cấp cluster nếu muốn database cũng thực thi các điều kiện này. [TiDB CHECK constraints](https://docs.pingcap.com/tidbcloud/constraints/)
 
 ## 2. Đẩy repository lên Git
 

@@ -11,6 +11,10 @@ server:
         same-site: ${COOKIE_SAME_SITE:lax}
         secure: ${COOKIE_SECURE:false}
 spring:
+  servlet:
+    multipart:
+      max-file-size: 350KB
+      max-request-size: 4MB
   application:
     name: trovui-api
   datasource:

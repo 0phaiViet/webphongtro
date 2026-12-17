@@ -5,8 +5,12 @@ import static vn.trovui.common.Database.*;
 import jakarta.validation.Valid;
 import java.util.*;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import vn.trovui.common.Database;
 import vn.trovui.dto.Requests;
 import vn.trovui.service.InvoiceService;
@@ -86,19 +90,37 @@ public class ApiController {
     return rooms.get(id, optional(auth));
   }
 
-  @PostMapping("/rooms")
+  @PostMapping(value = "/rooms", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @ResponseStatus(HttpStatus.CREATED)
-  Object createRoom(@Valid @RequestBody Requests.RoomInput input, Authentication auth) {
-    return rooms.create(input, db.actor(auth));
-  }
-
-  @RequestMapping(value = "/rooms/{id}", method = { RequestMethod.PUT, RequestMethod.PATCH })
-  Object updateRoom(
-    @PathVariable long id,
-    @Valid @RequestBody Requests.RoomInput input,
+  Object createRoom(
+    @Valid @RequestPart("room") Requests.RoomInput input,
+    @RequestPart("manifest") List<Requests.RoomImageRef> manifest,
+    @RequestPart(value = "images", required = false) List<MultipartFile> uploads,
+    @RequestParam("thumbnailIndex") int thumbnailIndex,
     Authentication auth
   ) {
-    return rooms.update(id, input, db.actor(auth));
+    return rooms.create(input, db.actor(auth), uploads, manifest, thumbnailIndex);
+  }
+
+  @RequestMapping(value = "/rooms/{id}", method = { RequestMethod.PUT, RequestMethod.PATCH }, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  Object updateRoom(
+    @PathVariable long id,
+    @Valid @RequestPart("room") Requests.RoomInput input,
+    @RequestPart("manifest") List<Requests.RoomImageRef> manifest,
+    @RequestPart(value = "images", required = false) List<MultipartFile> uploads,
+    @RequestParam("thumbnailIndex") int thumbnailIndex,
+    Authentication auth
+  ) {
+    return rooms.update(id, input, db.actor(auth), uploads, manifest, thumbnailIndex);
+  }
+
+  @GetMapping("/rooms/{roomId}/images/{imageId}")
+  ResponseEntity<byte[]> roomImage(@PathVariable long roomId, @PathVariable long imageId, Authentication auth) {
+    Map<String, Object> image = rooms.image(roomId, imageId, optional(auth));
+    return ResponseEntity.ok()
+      .contentType(MediaType.parseMediaType(Objects.toString(image.get("contentType"), "image/jpeg")))
+      .cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(12)).cachePrivate())
+      .body((byte[]) image.get("imageData"));
   }
 
   @GetMapping("/favorites")

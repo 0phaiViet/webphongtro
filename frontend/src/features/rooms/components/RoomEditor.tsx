@@ -4,6 +4,26 @@ import { Modal } from '../../../shared/components/ui';
 import type { Room } from '../../../shared/types/models';
 import { roomImages } from '../../../shared/data/room-images';
 
+type GalleryPhoto = { key: string; existingId?: number; file?: File; url: string };
+
+async function optimizeImage(source: File): Promise<File> {
+  const bitmap = await createImageBitmap(source);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  let quality = 0.82;
+  let blob: Blob | null = null;
+  do {
+    blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    quality -= 0.1;
+  } while (blob && blob.size > 300_000 && quality >= 0.42);
+  if (!blob || blob.size > 350_000) throw new Error('Ảnh quá lớn, vui lòng chọn ảnh khác.');
+  return new File([blob], `${source.name.replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
+}
+
 export function RoomEditor({
   room,
   onClose,
@@ -16,6 +36,10 @@ export function RoomEditor({
   onSubmit: (room: Room) => void | Promise<void>;
 }) {
   const [image, setImage] = useState(room?.image || roomImages[0]);
+  const [gallery, setGallery] = useState<GalleryPhoto[]>(() => (room?.images || []).map((item) => ({
+    key: `existing-${item.id}`, existingId: item.id, file: undefined as File | undefined, url: item.url,
+  })));
+  const [thumbnailKey, setThumbnailKey] = useState(() => room?.images?.find((item) => item.thumbnail) ? `existing-${room.images.find((item) => item.thumbnail)!.id}` : room?.images?.[0] ? `existing-${room.images[0].id}` : '');
   const [amenities, setAmenities] = useState(room?.amenities || ['Chỗ để xe']);
   const [pending, setPending] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -26,9 +50,17 @@ export function RoomEditor({
         onSubmit={async (e) => {
           e.preventDefault();
           const form = new FormData(e.currentTarget);
+          if (live && (gallery.length < 4 || gallery.length > 10)) {
+            setSubmitError('Mỗi phòng cần chọn từ 4 đến 10 ảnh.');
+            return;
+          }
           setPending(true);
           setSubmitError('');
           try {
+            const imageUploads = gallery.filter((item) => item.file).map((item) => item.file!);
+            const imageManifest = gallery.map((item) => item.existingId
+              ? { existingId: item.existingId }
+              : { uploadIndex: imageUploads.indexOf(item.file!) });
             await onSubmit({
               id: room?.id || Date.now(),
               title: String(form.get('title')).trim(),
@@ -39,6 +71,10 @@ export function RoomEditor({
               type: String(form.get('type')),
               amenities,
               image,
+              images: gallery.map((item, index) => ({ id: item.existingId || -(index + 1), url: item.url, thumbnail: item.key === thumbnailKey })),
+              imageUploads,
+              imageManifest,
+              thumbnailIndex: Math.max(0, gallery.findIndex((item) => item.key === thumbnailKey)),
               status: String(form.get('status')) as Room['status'],
               description: String(form.get('description')).trim(),
               tag: room?.tag || 'Mới đăng',
@@ -155,7 +191,48 @@ export function RoomEditor({
             </label>
           ))}
         </fieldset>
-        <fieldset className="image-picker">
+        {live ? (
+          <fieldset className="image-picker room-upload-picker">
+            <legend>Ảnh phòng (bắt buộc 4–10 ảnh)</legend>
+            <p className="subtle">Ảnh được tự động tối ưu khi tải lên. Chọn một ảnh làm ảnh đại diện.</p>
+            <label className="button button-outline room-upload-button">
+              Tải ảnh từ thiết bị
+              <input type="file" accept="image/*" multiple hidden onChange={async (event) => {
+                const files = Array.from(event.currentTarget.files || []);
+                event.currentTarget.value = '';
+                if (!files.length) return;
+                if (gallery.length + files.length > 10) { setSubmitError('Mỗi phòng chỉ được có tối đa 10 ảnh.'); return; }
+                try {
+                  const added = await Promise.all(files.map(async (source) => {
+                    if (!source.type.startsWith('image/')) throw new Error('Chỉ hỗ trợ tệp ảnh.');
+                    const optimized = await optimizeImage(source);
+                    return { key: `upload-${crypto.randomUUID()}`, file: optimized, url: URL.createObjectURL(optimized) };
+                  }));
+                  setGallery((items) => [...items, ...added]);
+                  setThumbnailKey((key) => key || added[0].key);
+                  setSubmitError('');
+                } catch (error) { setSubmitError(error instanceof Error ? error.message : 'Không thể đọc ảnh.'); }
+              }} />
+            </label>
+            <div className="room-upload-grid">
+              {gallery.map((item, index) => (
+                <article className={`room-upload-item ${thumbnailKey === item.key ? 'is-thumbnail' : ''}`} key={item.key}>
+                  <img src={item.url} alt={`Ảnh phòng ${index + 1}`} />
+                  <button type="button" className="button button-outline" onClick={() => setThumbnailKey(item.key)} aria-pressed={thumbnailKey === item.key}>
+                    {thumbnailKey === item.key ? 'Ảnh đại diện' : 'Chọn đại diện'}
+                  </button>
+                  <button type="button" className="room-upload-remove" aria-label={`Xóa ảnh ${index + 1}`} onClick={() => {
+                    if (!item.existingId) URL.revokeObjectURL(item.url);
+                    const remaining = gallery.filter((photo) => photo.key !== item.key);
+                    setGallery(remaining);
+                    if (thumbnailKey === item.key) setThumbnailKey(remaining[0]?.key || '');
+                  }}>Xóa</button>
+                </article>
+              ))}
+            </div>
+            <span className="subtle">Đã chọn {gallery.length}/10 ảnh (tối thiểu 4).</span>
+          </fieldset>
+        ) : <fieldset className="image-picker">
           <legend>Chọn ảnh minh họa</legend>
           <div>
             {roomImages.map((url, i) => (
@@ -176,7 +253,7 @@ export function RoomEditor({
               </button>
             ))}
           </div>
-        </fieldset>
+        </fieldset>}
         <label className="field">
           Trạng thái phòng
           <select name="status" defaultValue={room?.status || 'available'}>
