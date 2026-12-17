@@ -81,7 +81,7 @@ Thêm vào `.env.local` ở gốc dự án (giữ nguyên các dòng `VITE_*`):
 
 ```dotenv
 GEMINI_API_KEY=your-real-key
-GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_MODEL=gemini-3.6-flash
 ```
 
 Sau đó chạy lại `npm.cmd run stack:start`. Không thêm tiền tố `VITE_` vào khóa bí mật. Shared token nội bộ và mật khẩu MySQL được script sinh ngẫu nhiên trong `.local/app.env`.

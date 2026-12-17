@@ -18,7 +18,7 @@ if (!(Test-Path -LiteralPath $credentialsPath)) {
     $envContent = @(
         "DB_URL=jdbc:mysql://127.0.0.1:$Port/trovui?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true&sslMode=DISABLED",
         'DB_USERNAME=trovui_app', "DB_PASSWORD=$appSecret", "DB_ROOT_PASSWORD=$rootSecret", "DB_PORT=$Port",
-        'SEED_DEMO=true', "DEMO_PASSWORD=$demoSecret", "AI_SERVICE_TOKEN=$aiSecret", 'AI_SERVICE_URL=http://127.0.0.1:8001', 'GEMINI_API_KEY=', 'GEMINI_MODEL=gemini-3.5-flash-lite', "MYSQL_HOME=$MySqlHome"
+        'SEED_DEMO=true', "DEMO_PASSWORD=$demoSecret", "AI_SERVICE_TOKEN=$aiSecret", 'AI_SERVICE_URL=http://127.0.0.1:8001', 'GEMINI_API_KEY=', 'GEMINI_MODEL=gemini-3.6-flash', "MYSQL_HOME=$MySqlHome"
     ) -join "`n"
     [IO.File]::WriteAllText($credentialsPath, $envContent, (New-Object Text.UTF8Encoding($false)))
 }
