@@ -115,7 +115,7 @@ export class ApiError extends Error {
 }
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const headers = new Headers(options?.headers);
-  if (options?.body) headers.set('Content-Type', 'application/json');
+  if (options?.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   if (options?.method && !['GET', 'HEAD'].includes(options.method)) {
     const csrfResponse = await fetch(`${baseUrl}/auth/csrf`, { credentials: 'include' });
     if (!csrfResponse.ok)
@@ -139,6 +139,26 @@ const json = (method: string, body?: unknown) => ({
   method,
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
+function roomForm(room: Room): FormData {
+  const form = new FormData();
+  const { imageUploads = [], imageManifest = [] } = room;
+  const metadata = {
+    title: room.title,
+    address: room.address,
+    district: room.district,
+    price: room.price,
+    area: room.area,
+    type: room.type,
+    amenities: room.amenities,
+    tag: room.tag,
+    status: room.status,
+    description: room.description,
+  };
+  form.append('room', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+  form.append('manifest', new Blob([JSON.stringify(imageManifest)], { type: 'application/json' }));
+  imageUploads.forEach((file) => form.append('images', file, file.name));
+  return form;
+}
 export const api = {
   auth: {
     me: () => request<User>('/auth/me'),
@@ -157,9 +177,9 @@ export const api = {
   rooms: {
     list: () => request<Room[]>('/rooms'),
     mine: () => request<Room[]>('/rooms/mine'),
-    create: (room: Omit<Room, 'id'>) => request<Room>('/rooms', json('POST', room)),
+    create: (room: Omit<Room, 'id'>) => request<Room>(`/rooms?thumbnailIndex=${room.thumbnailIndex || 0}`, { method: 'POST', body: roomForm(room as Room) }),
     update: (id: number, room: Omit<Room, 'id'>) =>
-      request<Room>(`/rooms/${id}`, json('PUT', room)),
+      request<Room>(`/rooms/${id}?thumbnailIndex=${room.thumbnailIndex || 0}`, { method: 'PUT', body: roomForm(room as Room) }),
     review: (id: number) => request<RoomReview>(`/rooms/${id}/review`),
     resubmit: (id: number) => request<RoomReview>(`/rooms/${id}/resubmit`, json('POST')),
   },

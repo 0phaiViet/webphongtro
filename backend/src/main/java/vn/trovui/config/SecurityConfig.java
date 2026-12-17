@@ -90,6 +90,8 @@ public class SecurityConfig {
           .permitAll()
           .requestMatchers("/api/admin/**")
           .hasRole("ADMIN")
+          .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/rooms/*/images/*")
+          .permitAll()
           .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/rooms", "/api/rooms/{id}")
           .permitAll()
           .anyRequest()
