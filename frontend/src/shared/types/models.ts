@@ -10,6 +10,7 @@ export interface Room {
   title: string;
   address: string;
   district: string;
+  mapUrl?: string;
   price: number;
   area: number;
   type: string;

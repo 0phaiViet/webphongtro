@@ -55,11 +55,12 @@ public final class Requests {
   public record RoomInput(
     @NotBlank @Size(max = 100) String title,
     @NotBlank @Size(max = 200) String address,
-    @NotBlank @Size(max = 80) String district,
+    @NotBlank @Size(max = 150) String district,
     @NotNull @Min(100000) @Max(100000000) Long price,
     @NotNull @Min(5) @Max(500) Integer area,
     @NotNull @Pattern(regexp = "Phòng trọ|Studio|Căn hộ mini") String type,
     @NotNull @Size(max = 10) List<@NotBlank @Size(max = 40) String> amenities,
+    @Size(max = 2048) String mapUrl,
     @Size(max = 30) String tag,
     @NotNull @Pattern(regexp = "available|occupied|maintenance") String status,
     @NotBlank @Size(max = 2000) String description

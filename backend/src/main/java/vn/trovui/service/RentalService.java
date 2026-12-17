@@ -16,7 +16,7 @@ public class RentalService {
   final Database db;
   final RoomService rooms;
   static final String SELECT =
-    "SELECT l.id,l.room_id AS roomId,l.tenant_id AS tenantId,l.start_date AS startDate,l.end_date AS endDate,l.deposit,l.rent,l.electricity_rate AS electricityRate,l.water_rate AS waterRate,l.service,l.status,r.title AS room,r.address,r.district,r.area,r.image,r.owner_id AS ownerId,u.name AS tenant,u.email AS tenantEmail,u.phone AS tenantPhone,o.name AS owner,o.phone AS ownerPhone FROM rentals l JOIN rooms r ON r.id=l.room_id JOIN users u ON u.id=l.tenant_id JOIN users o ON o.id=r.owner_id ";
+    "SELECT l.id,l.room_id AS roomId,l.tenant_id AS tenantId,l.start_date AS startDate,l.end_date AS endDate,l.deposit,l.rent,l.electricity_rate AS electricityRate,l.water_rate AS waterRate,l.service,l.status,r.title AS room,r.address,r.district,r.map_url AS mapUrl,r.area,r.image,r.owner_id AS ownerId,u.name AS tenant,u.email AS tenantEmail,u.phone AS tenantPhone,o.name AS owner,o.phone AS ownerPhone FROM rentals l JOIN rooms r ON r.id=l.room_id JOIN users u ON u.id=l.tenant_id JOIN users o ON o.id=r.owner_id ";
 
   RentalService(Database db, RoomService rooms) {
     this.db = db;

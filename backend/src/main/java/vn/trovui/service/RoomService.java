@@ -3,6 +3,7 @@ package vn.trovui.service;
 import static vn.trovui.common.Database.*;
 
 import java.util.*;
+import java.net.URI;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
@@ -21,7 +22,7 @@ public class RoomService {
   private final Database db;
   private final ModerationService moderation;
   private static final String SELECT =
-    "SELECT id,owner_id AS ownerId,code,title,address,district,price,area,type,image,tag,status,description,review_status AS reviewStatus,review_note AS reviewNote,submission_version AS submissionVersion,reviewed_at AS reviewedAt FROM rooms ";
+    "SELECT id,owner_id AS ownerId,code,title,address,district,map_url AS mapUrl,price,area,type,image,tag,status,description,review_status AS reviewStatus,review_note AS reviewNote,submission_version AS submissionVersion,reviewed_at AS reviewedAt FROM rooms ";
 
   RoomService(Database db, ModerationService moderation) {
     this.db = db;
@@ -54,8 +55,8 @@ public class RoomService {
       args.addAll(List.of(term, term, term));
     }
     if (district != null && !district.isBlank()) {
-      sql.append("AND district=? ");
-      args.add(district);
+      sql.append("AND district LIKE ? ");
+      args.add("%" + district.trim() + "%");
     }
     if (minPrice != null) {
       sql.append("AND price>=? ");
@@ -157,7 +158,7 @@ public class RoomService {
       actor.id()
     );
     long id = db.insert(
-      "INSERT INTO rooms(owner_id,code,title,address,district,price,area,type,image,tag,status,description) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO rooms(owner_id,code,title,address,district,price,area,type,image,tag,status,description,map_url) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
       actor.id(),
       String.format(Locale.ROOT, "P%03d", nextCode),
       input.title().trim(),
@@ -169,7 +170,8 @@ public class RoomService {
       "",
       input.tag(),
       input.status(),
-      input.description().trim()
+      input.description().trim(),
+      validatedMapUrl(input.mapUrl())
     );
     saveImages(id, manifest, uploads, thumbnailIndex);
     amenities(id, input.amenities());
@@ -192,7 +194,7 @@ public class RoomService {
         : "Tạo hợp đồng trước khi đánh dấu đang thuê."
     );
     db.jdbc.update(
-      "UPDATE rooms SET title=?,address=?,district=?,price=?,area=?,type=?,tag=?,status=?,description=? WHERE id=?",
+      "UPDATE rooms SET title=?,address=?,district=?,price=?,area=?,type=?,tag=?,status=?,description=?,map_url=? WHERE id=?",
       input.title().trim(),
       input.address().trim(),
       input.district().trim(),
@@ -202,6 +204,7 @@ public class RoomService {
       input.tag(),
       input.status(),
       input.description().trim(),
+      validatedMapUrl(input.mapUrl()),
       id
     );
     amenities(id, input.amenities());
@@ -220,6 +223,7 @@ public class RoomService {
       !Objects.equals(room.get("title"), input.title().trim()) ||
       !Objects.equals(room.get("address"), input.address().trim()) ||
       !Objects.equals(room.get("district"), input.district().trim()) ||
+      !Objects.equals(room.get("mapUrl"), validatedMapUrl(input.mapUrl())) ||
       number(room, "price") != input.price() ||
       number(room, "area") != input.area() ||
       !Objects.equals(room.get("type"), input.type()) ||
@@ -233,6 +237,23 @@ public class RoomService {
         )
       ).equals(new HashSet<>(input.amenities()))
     );
+  }
+
+  private String validatedMapUrl(String value) {
+    if (value == null || value.isBlank()) return null;
+    try {
+      URI uri = URI.create(value.trim());
+      String host = Objects.toString(uri.getHost(), "").toLowerCase(Locale.ROOT);
+      String path = Objects.toString(uri.getPath(), "");
+      boolean googleMaps = host.equals("maps.app.goo.gl") ||
+        (host.equals("goo.gl") && path.startsWith("/maps")) ||
+        host.equals("maps.google.com") ||
+        ((host.equals("google.com") || host.equals("www.google.com")) && (path.equals("/maps") || path.startsWith("/maps/") || path.equals("/url")));
+      if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443) || !googleMaps) throw ApiException.bad("Hãy nhập liên kết chia sẻ HTTPS từ Google Maps.");
+      return uri.toASCIIString();
+    } catch (IllegalArgumentException e) {
+      throw ApiException.bad("Liên kết Google Maps không hợp lệ.");
+    }
   }
 
   private boolean saveImages(long roomId, List<Requests.RoomImageRef> manifest, List<MultipartFile> uploads, int thumbnailIndex) {

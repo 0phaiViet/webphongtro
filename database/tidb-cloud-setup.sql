@@ -1,11 +1,11 @@
--- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V8) và bộ dữ liệu demo local.
+-- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V9) và bộ dữ liệu demo local.
 -- Database đích: trovui. File có thể chạy lại; DDL dùng IF NOT EXISTS,
 -- dữ liệu mẫu dùng INSERT IGNORE/NOT EXISTS để tránh nhân đôi.
 --
 -- Cách khuyến nghị khi deploy: khởi động API một lần để Flyway tạo schema,
 -- sau đó chạy file này để nạp dữ liệu demo. Nếu chạy file trên DB trống TRƯỚC
 -- Flyway đầu tiên, đặt tạm SPRING_FLYWAY_BASELINE_ON_MIGRATE=true và
--- SPRING_FLYWAY_BASELINE_VERSION=8 trên API; tắt baseline-on-migrate sau khi
+-- SPRING_FLYWAY_BASELINE_VERSION=9 trên API; tắt baseline-on-migrate sau khi
 -- API khởi động thành công.
 --
 -- Tài khoản demo (cả 5 tài khoản): TroVui!2026Local
@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS rooms (
   code VARCHAR(16) NOT NULL,
   title VARCHAR(100) NOT NULL,
   address VARCHAR(200) NOT NULL,
-  district VARCHAR(80) NOT NULL,
+  district VARCHAR(150) NOT NULL,
+  map_url VARCHAR(2048) NULL,
   price BIGINT NOT NULL,
   area INT NOT NULL,
   type VARCHAR(40) NOT NULL,

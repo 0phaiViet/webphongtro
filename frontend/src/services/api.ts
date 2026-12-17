@@ -60,6 +60,7 @@ export interface Rental {
   owner: string;
   address: string;
   district: string;
+  mapUrl?: string;
   image: string;
   area: number;
   startDate: string;
@@ -146,6 +147,7 @@ function roomForm(room: Room): FormData {
     title: room.title,
     address: room.address,
     district: room.district,
+    mapUrl: room.mapUrl,
     price: room.price,
     area: room.area,
     type: room.type,
