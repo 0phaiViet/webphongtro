@@ -24,6 +24,17 @@ spring:
     hikari:
       maximum-pool-size: 8
       max-lifetime: ${DB_MAX_LIFETIME:1500000}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_STARTTLS:false}
   flyway:
     enabled: true
   jackson:
@@ -40,6 +51,9 @@ app:
   admin-password: ${ADMIN_PASSWORD:}
   ai-url: ${AI_SERVICE_URL:http://127.0.0.1:8001}
   ai-token: ${AI_SERVICE_TOKEN:}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:}
 logging:
   level:
     root: INFO
