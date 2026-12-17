@@ -105,12 +105,46 @@ def criteria_from_gemini(data: object) -> Criteria:
     )
 
 
+def gemini_post(payload: dict, key: str) -> httpx.Response:
+    model = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    for attempt in range(3):
+        response = httpx.post(
+            url,
+            headers={"x-goog-api-key": key},
+            json=payload,
+            timeout=35.0,
+        )
+        if response.status_code != 503 or attempt == 2:
+            break
+        time.sleep(0.5 * (2 ** attempt))
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as error:
+        try:
+            provider_error = error.response.json().get("error", {})
+            provider_status = provider_error.get("status", "unknown")
+            provider_message = " ".join(str(provider_error.get("message", "")).split())
+        except (ValueError, AttributeError):
+            provider_status = "unknown"
+            provider_message = ""
+        provider_message = provider_message.replace(key, "[REDACTED]")
+        provider_message = re.sub(r"AIza[0-9A-Za-z_-]{20,}", "[REDACTED]", provider_message)[:240]
+        log.warning(
+            "Gemini API request failed: HTTP %s (%s): %s",
+            error.response.status_code,
+            provider_status,
+            provider_message,
+        )
+        raise
+    return response
+
+
 def extract(text: str) -> tuple[Criteria, str]:
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         return local_criteria(text), "rules"
     try:
-        model = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
         payload = {
             "systemInstruction": {
                 "parts": [{
@@ -135,18 +169,7 @@ def extract(text: str) -> tuple[Criteria, str]:
                 "thinkingConfig": {"thinkingLevel": "MINIMAL"},
             },
         }
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        for attempt in range(3):
-            response = httpx.post(
-                url,
-                headers={"x-goog-api-key": key},
-                json=payload,
-                timeout=35.0,
-            )
-            if response.status_code != 503 or attempt == 2:
-                break
-            time.sleep(0.5 * (2 ** attempt))
-        response.raise_for_status()
+        response = gemini_post(payload, key)
         parts = response.json()["candidates"][0]["content"]["parts"]
         content = "".join(part.get("text", "") for part in parts)
         if not content:
@@ -154,23 +177,7 @@ def extract(text: str) -> tuple[Criteria, str]:
         parsed = json.loads(content)
         criteria = criteria_from_gemini(parsed)
         return criteria, "gemini"
-    except httpx.HTTPStatusError as error:
-        try:
-            provider_error = response.json().get("error", {})
-            provider_status = provider_error.get("status", "unknown")
-            provider_message = " ".join(str(provider_error.get("message", "")).split())
-        except (ValueError, AttributeError):
-            provider_status = "unknown"
-            provider_message = ""
-        if key:
-            provider_message = provider_message.replace(key, "[REDACTED]")
-        provider_message = re.sub(r"AIza[0-9A-Za-z_-]{20,}", "[REDACTED]", provider_message)[:240]
-        log.warning(
-            "Gemini API request failed: HTTP %s (%s): %s",
-            error.response.status_code,
-            provider_status,
-            provider_message,
-        )
+    except httpx.HTTPStatusError:
         return local_criteria(text), "rules_fallback"
     except Exception as error:
         # Do not log prompts, keys, headers or provider response bodies.
@@ -182,6 +189,103 @@ def money(value: int) -> str:
     return f"{value:,}".replace(",", ".") + " đ"
 
 
+def is_recommendation_request(message: str, history: list[dict], role: str) -> bool:
+    text = normalize(message).strip()
+    if not text:
+        return False
+    if text in {"cam on", "cam on ban", "chao", "xin chao", "hello", "hi", "tam biet", "ok", "duoc roi"}:
+        return False
+
+    home_terms = ["phong", "tro", "studio", "can ho", "cho o", "nha tro"]
+    has_home = any(term in text for term in home_terms)
+    if has_home and (
+        text.startswith("cach ")
+        or any(phrase in text for phrase in ["lam sao", "cach nao", "tim hieu", "huong dan", "la gi", "trang tri", "thiet ke"])
+    ):
+        return False
+    search_actions = ["tim ", "goi y", "de xuat", "kiem phong", "muon thue", "can thue", "dang tim"]
+    search_actions.extend(["co phong nao", "phong nao phu hop", "tim giup"])
+    if has_home and any(action in text for action in search_actions):
+        return True
+
+    criteria_terms = ["duoi", "toi da", "ngan sach", "trieu", "gan ", "ban cong", "noi that", "may lanh", "gac lung", "trong", "phu hop"]
+    has_criteria = any(term in text for term in criteria_terms) or bool(re.search(r"\b(o|tai)\s+\S+", text))
+    if has_home and has_criteria:
+        return True
+
+    previous_search = any(
+        item.get("role") == "user" and is_recommendation_request(str(item.get("content", "")), [], role)
+        for item in history[-6:]
+        if str(item.get("content", "")) != message
+    )
+    follow_up_terms = criteria_terms + ["o ", "tai ", "studio", "phong tro", "can ho mini"]
+    return previous_search and any(term in text for term in follow_up_terms)
+
+
+def natural_reply(request: ChatRequest) -> dict:
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not key:
+        reply = (
+            "Chào bạn! Mình là trợ lý Trọ Vui. Mình có thể trò chuyện, hướng dẫn sử dụng web, "
+            "tra cứu hóa đơn hoặc tìm phòng khi bạn yêu cầu gợi ý. Bạn muốn bắt đầu từ đâu?"
+            if request.role == "tenant"
+            else "Chào bạn! Mình là trợ lý Trọ Vui. Mình có thể hướng dẫn quản lý phòng, hóa đơn "
+            "và các chức năng của trang chủ trọ. Bạn đang cần hỗ trợ việc gì?"
+        )
+        return {"reply": reply, "roomIds": [], "provider": "rules"}
+
+    available = [
+        room for room in request.rooms
+        if room.get("status") == "available" and room.get("reviewStatus", "approved") == "approved"
+    ]
+    context = {
+        "role": request.role,
+        "verified_available_room_count": len(available),
+        "verified_owned_room_count": len(request.rooms) if request.role == "landlord" else None,
+        "verified_occupied_room_count": sum(room.get("status") == "occupied" for room in request.rooms) if request.role == "landlord" else None,
+        "verified_unpaid_invoice_count": sum(invoice.get("status") == "unpaid" for invoice in request.invoices),
+    }
+    contents = []
+    for item in request.history[-6:]:
+        role = "model" if item.get("role") == "assistant" else "user" if item.get("role") == "user" else None
+        content = str(item.get("content", ""))[:1500]
+        if role and content.strip():
+            contents.append({"role": role, "parts": [{"text": content}]})
+    contents.append({"role": "user", "parts": [{"text": request.message}]})
+    payload = {
+        "systemInstruction": {
+            "parts": [{
+                "text": (
+                    "Bạn là trợ lý Trọ Vui, nói chuyện tự nhiên, thân thiện bằng tiếng Việt và trả lời gọn. "
+                    "Đây là lượt trò chuyện thông thường, không phải yêu cầu gợi ý phòng: không liệt kê hoặc "
+                    "đính kèm phòng. Có thể trò chuyện xã giao và hướng dẫn cách dùng website. Chỉ dùng các "
+                    "số liệu đã xác minh trong CONTEXT; không bịa thông tin phòng, hóa đơn, hợp đồng hay hồ sơ. "
+                    "Nếu người dùng hỏi dữ liệu riêng không có trong CONTEXT, nói rõ bạn chưa có dữ liệu đó và "
+                    "gợi ý họ mở mục tương ứng trên website. Không khẳng định đã thực hiện thao tác thay người dùng. "
+                    f"CONTEXT={json.dumps(context, ensure_ascii=False)}"
+                )
+            }]
+        },
+        "contents": contents,
+        "generationConfig": {
+            "maxOutputTokens": 350,
+            "thinkingConfig": {"thinkingLevel": "MINIMAL"},
+        },
+    }
+    try:
+        response = gemini_post(payload, key)
+        parts = response.json()["candidates"][0]["content"]["parts"]
+        reply = "".join(part.get("text", "") for part in parts).strip()
+        if not reply:
+            raise ValueError("Gemini returned an empty conversational reply")
+        return {"reply": reply, "roomIds": [], "provider": "gemini"}
+    except httpx.HTTPStatusError:
+        return {"reply": "Mình đang gặp trục trặc khi trả lời. Bạn thử gửi lại sau ít phút nhé.", "roomIds": [], "provider": "rules_fallback"}
+    except Exception as error:
+        log.warning("Gemini conversation failed: %s", type(error).__name__)
+        return {"reply": "Mình chưa trả lời được lúc này. Bạn thử hỏi lại sau nhé.", "roomIds": [], "provider": "rules_fallback"}
+
+
 def answer(request: ChatRequest) -> dict:
     question = normalize(request.message)
     if any(word in question for word in ["hoa don", "thu tien", "doanh thu", "tien dien", "tien nuoc"]):
@@ -189,14 +293,25 @@ def answer(request: ChatRequest) -> dict:
         total = sum(int(i["total"]) for i in unpaid)
         details = "; ".join(f"{i['room']} ({i['month']}): {money(int(i['total']))}" for i in unpaid[:5])
         return {"reply": f"Có {len(unpaid)} hóa đơn chờ thanh toán, tổng {money(total)}. {details or 'Không còn khoản chờ thu trong dữ liệu bạn được xem.'} Bạn có thể mở mục hóa đơn để xem các khoản điện, nước và dịch vụ.", "roomIds": [], "provider": "database"}
-    if request.role == "landlord":
-        available = [r for r in request.rooms if r["status"] == "available"]
-        published = [r for r in available if r.get("reviewStatus", "approved") == "approved"]
-        occupied = sum(r["status"] == "occupied" for r in request.rooms)
-        return {"reply": f"Bạn có {len(request.rooms)} phòng: {len(available)} còn trống, {occupied} đang thuê và {len(request.rooms)-len(available)-occupied} đang bảo trì. Có {len(published)} phòng trống đã được duyệt để công khai. Các gợi ý bên dưới chỉ gồm tin đã duyệt.", "roomIds": [r["id"] for r in published[:5]], "provider": "database"}
     history = [str(m.get("content", "")) for m in request.history if m.get("role") == "user"]
-    if not any(r["status"] == "available" and r.get("reviewStatus", "approved") == "approved" for r in request.rooms):
-        return {"reply": "Chưa có phòng đã được duyệt và còn trống trong dữ liệu hiện tại. Bạn có thể quay lại sau khi chủ trọ và quản trị viên hoàn tất kiểm duyệt.", "roomIds": [], "provider": "database"}
+    recommendation_request = is_recommendation_request(request.message, request.history, request.role)
+
+    if request.role == "landlord" and not recommendation_request and any(
+        phrase in question
+        for phrase in ["bao nhieu phong", "phong trong", "phong dang thue", "phong bao tri", "tong quan phong", "tinh hinh phong"]
+    ):
+        available_count = sum(room.get("status") == "available" for room in request.rooms)
+        occupied_count = sum(room.get("status") == "occupied" for room in request.rooms)
+        maintenance_count = sum(room.get("status") == "maintenance" for room in request.rooms)
+        return {
+            "reply": f"Bạn đang quản lý {len(request.rooms)} phòng: {available_count} phòng trống, {occupied_count} phòng đang thuê và {maintenance_count} phòng bảo trì.",
+            "roomIds": [],
+            "provider": "database",
+        }
+
+    if not recommendation_request:
+        return natural_reply(request)
+
     # Reset instructions discard earlier criteria rather than retaining stale filters.
     if "tim lai" in question:
         history = []

@@ -73,7 +73,8 @@ Hiện **đối soát thủ công**: chủ trọ chỉ xác nhận đã thu sau 
 Spring Boot lấy danh sách phòng/hóa đơn mà tài khoản được phép xem, rồi gửi dữ liệu sang Python bằng shared token. Python không kết nối trực tiếp MySQL và không thực thi SQL do AI tạo.
 
 - Không có API key: lọc dữ liệu bằng quy tắc tiếng Việt; giao diện hiển thị chế độ tương ứng.
-- Có API key: Gemini API structured output phân tích khu vực, ngân sách, loại phòng và tiện ích; kết quả được lọc lại từ dữ liệu hệ thống.
+- Có API key: Gemini trả lời hội thoại tự nhiên; khi người dùng yêu cầu tìm/gợi ý phòng, Python trích xuất tiêu chí rồi lọc từ dữ liệu hệ thống.
+- Thẻ phòng chỉ được gửi về giao diện trong lượt có ý định tìm/gợi ý phòng; các lượt trò chuyện khác không kèm danh sách phòng.
 - Tra cứu hóa đơn/tổng quan: số liệu lấy từ database, không để mô hình tự tính hoặc tự tạo số liệu.
 - Lỗi Gemini: dùng quy tắc dự phòng với `provider=rules_fallback`.
 

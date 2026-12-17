@@ -65,7 +65,7 @@ export default function LiveChat({
           <h1>
             Trọ Vui AI<span className="green-text">.</span>
           </h1>
-          <p>Tra cứu phòng và hóa đơn từ dữ liệu bạn được phép xem.</p>
+          <p>Trò chuyện tự nhiên, tìm phòng và tra cứu hóa đơn từ dữ liệu của bạn.</p>
         </div>
       </div>
       <div className="chat-panel live-chat">
