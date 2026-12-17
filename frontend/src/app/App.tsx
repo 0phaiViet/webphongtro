@@ -1208,9 +1208,27 @@ function LiveRoom({
 }) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [activeImage, setActiveImage] = useState(room.image);
+  useEffect(() => setActiveImage(room.image), [room.image]);
   return (
     <Modal wide title={room.title} onClose={close}>
-      <img className="detail-hero-image" src={room.image} alt={room.title} />
+      <img className="detail-hero-image" src={activeImage} alt={room.title} />
+      {(room.images?.length || 0) > 1 && (
+        <div className="detail-image-gallery" aria-label="Ảnh phòng">
+          {room.images!.map((photo, index) => (
+            <button
+              key={photo.id}
+              type="button"
+              className={activeImage === photo.url ? 'selected' : ''}
+              onClick={() => setActiveImage(photo.url)}
+              aria-label={`Xem ảnh phòng ${index + 1}`}
+              aria-pressed={activeImage === photo.url}
+            >
+              <img src={photo.url} alt={`Ảnh phòng ${index + 1}`} />
+            </button>
+          ))}
+        </div>
+      )}
       <div className="detail-price-row">
         <strong>
           {money(room.price)}
