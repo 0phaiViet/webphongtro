@@ -189,7 +189,7 @@ def money(value: int) -> str:
     return f"{value:,}".replace(",", ".") + " đ"
 
 
-def is_recommendation_request(message: str, history: list[dict], role: str) -> bool:
+def starts_new_room_search(message: str) -> bool:
     text = normalize(message).strip()
     if not text:
         return False
@@ -205,12 +205,14 @@ def is_recommendation_request(message: str, history: list[dict], role: str) -> b
         return False
     search_actions = ["tim ", "goi y", "de xuat", "kiem phong", "muon thue", "can thue", "dang tim"]
     search_actions.extend(["co phong nao", "phong nao phu hop", "tim giup"])
-    if has_home and any(action in text for action in search_actions):
-        return True
-
     criteria_terms = ["duoi", "toi da", "ngan sach", "trieu", "gan ", "ban cong", "noi that", "may lanh", "gac lung", "trong", "phu hop"]
     has_criteria = any(term in text for term in criteria_terms) or bool(re.search(r"\b(o|tai)\s+\S+", text))
-    if has_home and has_criteria:
+    return has_home and (any(action in text for action in search_actions) or has_criteria)
+
+
+def is_recommendation_request(message: str, history: list[dict], role: str) -> bool:
+    text = normalize(message).strip()
+    if starts_new_room_search(message):
         return True
 
     previous_search = any(
@@ -218,6 +220,7 @@ def is_recommendation_request(message: str, history: list[dict], role: str) -> b
         for item in history[-6:]
         if str(item.get("content", "")) != message
     )
+    criteria_terms = ["duoi", "toi da", "ngan sach", "trieu", "gan ", "ban cong", "noi that", "may lanh", "gac lung", "trong", "phu hop"]
     follow_up_terms = criteria_terms + ["o ", "tai ", "studio", "phong tro", "can ho mini"]
     return previous_search and any(term in text for term in follow_up_terms)
 
@@ -313,7 +316,7 @@ def answer(request: ChatRequest) -> dict:
         return natural_reply(request)
 
     # Reset instructions discard earlier criteria rather than retaining stale filters.
-    if "tim lai" in question:
+    if "tim lai" in question or starts_new_room_search(request.message):
         history = []
     else:
         for index, text in enumerate(history):
