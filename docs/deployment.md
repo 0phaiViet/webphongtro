@@ -57,7 +57,7 @@ Tạo repository GitHub/GitLab và push toàn bộ dự án. Trước khi push, 
 4. Dùng `BOOTSTRAP_ADMIN=false` ở lần deploy đầu nếu bạn sẽ nạp file SQL mẫu. `SEED_DEMO` phải là `false` trên production.
 5. Đợi AI service hoạt động rồi kiểm tra `https://trovui-ai.onrender.com/health`. Kiểm tra API tại `https://trovui-api.onrender.com/api/health`.
 
-Không đặt `AI_SERVICE_TOKEN`, database password, admin password hay OpenAI key trong `VITE_*` hoặc Vercel. Nếu muốn bật OpenAI, thêm `OPENAI_API_KEY` và tùy chọn `OPENAI_MODEL` riêng ở Environment của dịch vụ AI trên Render.
+Không đặt `AI_SERVICE_TOKEN`, database password, admin password hay Gemini key trong `VITE_*` hoặc Vercel. Nếu muốn bật Gemini, thêm `GEMINI_API_KEY` và tùy chọn `GEMINI_MODEL` riêng ở Environment của dịch vụ AI trên Render.
 
 ## 4. Deploy frontend lên Vercel
 

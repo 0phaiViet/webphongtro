@@ -63,6 +63,6 @@ QR dùng Quick Link VietQR.io; không tự xác nhận thanh toán hoặc gọi 
 
 Spring Boot tự lấy vai trò và lọc dữ liệu trước khi gọi Python; không tin vai trò hoặc danh sách phòng do người dùng gửi. Python yêu cầu `X-Internal-Token` khớp `AI_SERVICE_TOKEN`. Không có quyền truy cập database hoặc công cụ thực thi SQL.
 
-Provider: `database` cho tra cứu hóa đơn/tổng quan; `rules` khi thiếu OpenAI key; `openai` khi trích xuất tiêu chí qua OpenAI; `rules_fallback` khi API lỗi/từ chối. ID phòng trả về được Spring Boot kiểm tra lại với tập dữ liệu được phép xem.
+Provider: `database` cho tra cứu hóa đơn/tổng quan; `rules` khi thiếu Gemini key; `gemini` khi trích xuất tiêu chí qua Gemini; `rules_fallback` khi API lỗi/từ chối. ID phòng trả về được Spring Boot kiểm tra lại với tập dữ liệu được phép xem.
 
-Tài liệu tích hợp: [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [VietQR Quick Link](https://www.vietqr.io/).
+Tài liệu tích hợp: [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output), [VietQR Quick Link](https://www.vietqr.io/).
