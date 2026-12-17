@@ -163,7 +163,7 @@ export function RoomCard({
         </button>
         <p className="room-address">
           <MapPin size={13} />
-          <span>{room.district}, TP. Hồ Chí Minh</span>
+          <span>{room.district}</span>
         </p>
         <div className="room-amenities">
           {room.amenities.slice(0, 3).map((item) => (

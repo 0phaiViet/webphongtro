@@ -565,6 +565,7 @@ export default function App() {
                       <p className="subtle">
                         {r.address}, {r.district}
                       </p>
+                      {r.mapUrl && <a className="button button-outline map-directions-button" href={r.mapUrl} target="_blank" rel="noreferrer">Mở vị trí trên Google Maps</a>}
                       <div className="rental-facts">
                         <span>
                           Tiền thuê<strong>{money(r.rent)} / tháng</strong>
@@ -1338,6 +1339,7 @@ function LiveRoom({
       <p className="subtle">
         {room.address}, {room.district}
       </p>
+      {room.mapUrl && <a className="button button-outline map-directions-button" href={room.mapUrl} target="_blank" rel="noreferrer">Mở vị trí trên Google Maps</a>}
       <div className="detail-section">
         <h3>Về căn phòng</h3>
         <p>{room.description}</p>

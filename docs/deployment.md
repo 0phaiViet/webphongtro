@@ -15,7 +15,7 @@ DB_USERNAME=<prefix>.<sql-user>
 DB_PASSWORD=<password>
 ```
 
-TiDB Cloud Starter/Essential bắt buộc TLS; Java tin cậy CA hệ thống nên không cần tải CA riêng trên image Debian. Lần đầu backend chạy, Flyway áp dụng các migration `V1`–`V8` để tạo schema. Migrations dùng MySQL tương thích, gồm generated column, foreign keys, temporary table và `ROW_NUMBER()`; nếu cluster báo lỗi migration, dừng deploy và giữ nguyên log để xử lý trước khi retry.
+TiDB Cloud Starter/Essential bắt buộc TLS; Java tin cậy CA hệ thống nên không cần tải CA riêng trên image Debian. Lần đầu backend chạy, Flyway áp dụng các migration `V1`–`V9` để tạo schema. Migrations dùng MySQL tương thích, gồm generated column, foreign keys, temporary table và `ROW_NUMBER()`; nếu cluster báo lỗi migration, dừng deploy và giữ nguyên log để xử lý trước khi retry.
 
 ### Nạp dữ liệu mẫu local
 
@@ -29,13 +29,17 @@ File [database/tidb-cloud-setup.sql](../database/tidb-cloud-setup.sql) chứa sc
 
 Trước khi deploy tính năng quên mật khẩu, chạy [database/tidb-v7-password-reset.sql](../database/tidb-v7-password-reset.sql), sau đó [database/tidb-v8-verified-reset-code.sql](../database/tidb-v8-verified-reset-code.sql) một lần trong SQL Editor. Cần cấu hình SMTP cho service `trovui-api` trên Render: `MAIL_ENABLED=true`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, và `MAIL_STARTTLS`. `MAIL_FROM` phải là địa chỉ được phép gửi qua SMTP đã chọn. Không dùng mật khẩu email chính; dùng SMTP credential hoặc app password và lưu dưới dạng secret trên Render. Nếu chưa bật SMTP, API sẽ báo chức năng chưa được cấu hình gửi email. Thiết lập SMTP tương tự trong biến môi trường backend local để thử luồng gửi email.
 
+### Cập nhật khu vực và liên kết Google Maps
+
+Migration V9 mở rộng độ dài khu vực và thêm liên kết Google Maps cho phòng. Trên TiDB database đã tồn tại, chạy [database/tidb-v9-room-google-maps.sql](../database/tidb-v9-room-google-maps.sql) một lần trước khi deploy API. Chủ trọ nhập khu vực tự do cho địa chỉ toàn quốc và có thể dán liên kết chia sẻ vị trí Google Maps; người thuê mở liên kết từ trang chi tiết phòng hoặc phòng đang thuê.
+
 Để giữ Flyway hoạt động bình thường:
 
 1. Deploy API lần đầu với `BOOTSTRAP_ADMIN=false`; chờ Flyway tạo bảng thành công trên TiDB.
 2. Mở SQL Editor của TiDB Cloud, chọn database `trovui`, rồi mở/chạy file SQL trên. Nếu backend có bật tải ảnh, chạy thêm file V6 ở phần trên.
 3. Nếu muốn admin production riêng, đặt `ADMIN_EMAIL` thành email khác `admin@trovui.local`, nhập `ADMIN_PASSWORD` mạnh, bật `BOOTSTRAP_ADMIN=true` và redeploy API một lần. Tắt lại `BOOTSTRAP_ADMIN=false` sau khi đăng nhập.
 
-Nếu chạy schema đầy đủ từ `tidb-cloud-setup.sql` trước lần khởi động Flyway đầu tiên, baseline version phải khớp schema cuối file (hiện tại là `8`). Nếu database đã được baseline trước đó ở phiên bản cũ, giữ nguyên lịch sử hiện tại và áp dụng migration mới theo hướng dẫn từng phiên bản; không baseline lại. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
+Nếu chạy schema đầy đủ từ `tidb-cloud-setup.sql` trước lần khởi động Flyway đầu tiên, baseline version phải khớp schema cuối file (hiện tại là `9`). Nếu database đã được baseline trước đó ở phiên bản cũ, giữ nguyên lịch sử hiện tại và áp dụng migration mới theo hướng dẫn từng phiên bản; không baseline lại. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
 
 Dữ liệu đăng nhập demo dùng cùng mật khẩu `TroVui!2026Local` cho tất cả tài khoản, chỉ dùng để thử nghiệm và cần xóa/đổi trước khi đưa dữ liệu thật lên. TiDB tắt kiểm tra `CHECK` constraints mặc định; có thể bật ở cấp cluster nếu muốn database cũng thực thi các điều kiện này. [TiDB CHECK constraints](https://docs.pingcap.com/tidbcloud/constraints/)
 

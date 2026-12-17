@@ -19,7 +19,7 @@ public class ModerationService {
   private final ObjectMapper mapper;
   private static final Set<String> STATUSES = Set.of("pending", "approved", "rejected", "hidden");
   private static final String SELECT =
-    "SELECT r.id,r.owner_id AS ownerId,r.title,r.address,r.district,r.price,r.area,r.type,r.image,r.description,r.tag,r.status,r.review_status AS reviewStatus,r.review_note AS reviewNote,r.reviewed_by AS reviewedBy,r.reviewed_at AS reviewedAt,r.submission_version AS submissionVersion,r.updated_at AS updatedAt,u.name AS owner,u.email AS ownerEmail FROM rooms r JOIN users u ON u.id=r.owner_id ";
+    "SELECT r.id,r.owner_id AS ownerId,r.title,r.address,r.district,r.map_url AS mapUrl,r.price,r.area,r.type,r.image,r.description,r.tag,r.status,r.review_status AS reviewStatus,r.review_note AS reviewNote,r.reviewed_by AS reviewedBy,r.reviewed_at AS reviewedAt,r.submission_version AS submissionVersion,r.updated_at AS updatedAt,u.name AS owner,u.email AS ownerEmail FROM rooms r JOIN users u ON u.id=r.owner_id ";
 
   ModerationService(Database db, ObjectMapper mapper) {
     this.db = db;
@@ -122,7 +122,7 @@ public class ModerationService {
 
   private List<Map<String, Object>> checks(long id, boolean deciding) {
     var room = db.one(
-      "SELECT title,address,district,price,area,description,image FROM rooms WHERE id=?",
+      "SELECT title,address,district,price,area,description,image,map_url AS mapUrl FROM rooms WHERE id=?",
       id
     );
     var checks = new ArrayList<Map<String, Object>>();
@@ -240,7 +240,7 @@ public class ModerationService {
 
   private void record(long id, Actor actor, String action, String reason) {
     var row = db.one(
-      "SELECT id,title,address,district,price,area,type,image,description,tag,status,submission_version FROM rooms WHERE id=? FOR UPDATE",
+      "SELECT id,title,address,district,map_url AS mapUrl,price,area,type,image,description,tag,status,submission_version FROM rooms WHERE id=? FOR UPDATE",
       id
     );
     var snapshot = new LinkedHashMap<String, Object>(row);

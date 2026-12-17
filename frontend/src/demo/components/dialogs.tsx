@@ -49,7 +49,7 @@ export function RoomDetail({
           <h2>{room.title}</h2>
           <p className="room-address">
             <MapPin size={15} />
-            {room.address}, {room.district}, TP. HCM
+            {room.address}, {room.district}
           </p>
         </div>
         <button className={`button button-outline ${saved ? 'saved-detail' : ''}`} onClick={onSave}>
@@ -57,6 +57,7 @@ export function RoomDetail({
           {saved ? 'Đã lưu' : 'Lưu phòng'}
         </button>
       </div>
+      {room.mapUrl && <a className="button button-outline map-directions-button" href={room.mapUrl} target="_blank" rel="noreferrer">Mở vị trí trên Google Maps</a>}
       <div className="detail-price-row">
         <strong>
           {money(room.price)}

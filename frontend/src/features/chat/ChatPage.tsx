@@ -146,7 +146,7 @@ export default function LiveChat({
               value={text}
               maxLength={2000}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Tìm phòng dưới 3 triệu ở Thủ Đức..."
+              placeholder="Ví dụ: tìm phòng dưới 3 triệu ở Đà Nẵng..."
             />
             <button
               className="send-button"

@@ -342,7 +342,7 @@ export function Rooms({ rooms, onAddRoom, onEditRoom }: ManagementProps) {
                         <small>Mã phòng: {room.code || `P${String(room.id).padStart(3, '0')}`}</small>
                         <small>
                           <MapPin size={11} />
-                          {room.district}, TP. HCM
+                          {room.district}
                         </small>
                       </span>
                     </div>
@@ -690,7 +690,7 @@ export function Rental({
             <h2>Phòng 201 · Nhà An Nhiên</h2>
             <p>
               <MapPin size={15} />
-              42 Đường số 8, Linh Trung, Thủ Đức, TP. HCM
+              42 Đường số 8, Linh Trung, Thủ Đức
             </p>
             <div className="rental-facts">
               <span>
