@@ -1,11 +1,11 @@
--- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V6) và bộ dữ liệu demo local.
+-- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V8) và bộ dữ liệu demo local.
 -- Database đích: trovui. File có thể chạy lại; DDL dùng IF NOT EXISTS,
 -- dữ liệu mẫu dùng INSERT IGNORE/NOT EXISTS để tránh nhân đôi.
 --
 -- Cách khuyến nghị khi deploy: khởi động API một lần để Flyway tạo schema,
 -- sau đó chạy file này để nạp dữ liệu demo. Nếu chạy file trên DB trống TRƯỚC
 -- Flyway đầu tiên, đặt tạm SPRING_FLYWAY_BASELINE_ON_MIGRATE=true và
--- SPRING_FLYWAY_BASELINE_VERSION=5 trên API; tắt baseline-on-migrate sau khi
+-- SPRING_FLYWAY_BASELINE_VERSION=8 trên API; tắt baseline-on-migrate sau khi
 -- API khởi động thành công.
 --
 -- Tài khoản demo (cả 5 tài khoản): TroVui!2026Local
@@ -81,6 +81,19 @@ CREATE TABLE IF NOT EXISTS room_images (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_room_image_room FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE,
   INDEX idx_room_images_order (room_id, sort_order)
+);
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  expires_at DATETIME NOT NULL,
+  verified_at DATETIME NULL,
+  used_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_password_reset_user_created (user_id, created_at),
+  INDEX idx_password_reset_expiry (expires_at)
 );
 
 CREATE TABLE IF NOT EXISTS rentals (

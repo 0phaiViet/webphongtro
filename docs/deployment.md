@@ -15,7 +15,7 @@ DB_USERNAME=<prefix>.<sql-user>
 DB_PASSWORD=<password>
 ```
 
-TiDB Cloud Starter/Essential bắt buộc TLS; Java tin cậy CA hệ thống nên không cần tải CA riêng trên image Debian. Lần đầu backend chạy, Flyway áp dụng các migration `V1`–`V6` để tạo schema. Migrations dùng MySQL tương thích, gồm generated column, foreign keys, temporary table và `ROW_NUMBER()`; nếu cluster báo lỗi migration, dừng deploy và giữ nguyên log để xử lý trước khi retry.
+TiDB Cloud Starter/Essential bắt buộc TLS; Java tin cậy CA hệ thống nên không cần tải CA riêng trên image Debian. Lần đầu backend chạy, Flyway áp dụng các migration `V1`–`V8` để tạo schema. Migrations dùng MySQL tương thích, gồm generated column, foreign keys, temporary table và `ROW_NUMBER()`; nếu cluster báo lỗi migration, dừng deploy và giữ nguyên log để xử lý trước khi retry.
 
 ### Nạp dữ liệu mẫu local
 
@@ -25,13 +25,17 @@ File [database/tidb-cloud-setup.sql](../database/tidb-cloud-setup.sql) chứa sc
 
 Ảnh tải lên được tối ưu thành JPEG và lưu trong TiDB, không lưu trên ổ đĩa Render. Trước khi deploy phiên bản có chức năng này, chạy [database/tidb-v6-room-images.sql](../database/tidb-v6-room-images.sql) một lần trong SQL Editor của TiDB Cloud. Bản deploy của dự án đang tắt Flyway trên Render nên API không tự chạy migration V6. Bảng này không xóa hoặc thay đổi dữ liệu phòng hiện tại; phòng cũ sẽ dùng ảnh hiện có cho đến khi chủ trọ chỉnh sửa và thêm bộ ảnh mới.
 
+### Cập nhật schema và email đặt lại mật khẩu
+
+Trước khi deploy tính năng quên mật khẩu, chạy [database/tidb-v7-password-reset.sql](../database/tidb-v7-password-reset.sql), sau đó [database/tidb-v8-verified-reset-code.sql](../database/tidb-v8-verified-reset-code.sql) một lần trong SQL Editor. Cần cấu hình SMTP cho service `trovui-api` trên Render: `MAIL_ENABLED=true`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, và `MAIL_STARTTLS`. `MAIL_FROM` phải là địa chỉ được phép gửi qua SMTP đã chọn. Không dùng mật khẩu email chính; dùng SMTP credential hoặc app password và lưu dưới dạng secret trên Render. Nếu chưa bật SMTP, API sẽ báo chức năng chưa được cấu hình gửi email. Thiết lập SMTP tương tự trong biến môi trường backend local để thử luồng gửi email.
+
 Để giữ Flyway hoạt động bình thường:
 
 1. Deploy API lần đầu với `BOOTSTRAP_ADMIN=false`; chờ Flyway tạo bảng thành công trên TiDB.
 2. Mở SQL Editor của TiDB Cloud, chọn database `trovui`, rồi mở/chạy file SQL trên. Nếu backend có bật tải ảnh, chạy thêm file V6 ở phần trên.
 3. Nếu muốn admin production riêng, đặt `ADMIN_EMAIL` thành email khác `admin@trovui.local`, nhập `ADMIN_PASSWORD` mạnh, bật `BOOTSTRAP_ADMIN=true` và redeploy API một lần. Tắt lại `BOOTSTRAP_ADMIN=false` sau khi đăng nhập.
 
-Nếu đã chạy file trước lần khởi động Flyway đầu tiên, schema có sẵn ở mức V5 nhưng chưa có lịch sử migration. Thêm tạm hai biến môi trường trên service API: `SPRING_FLYWAY_BASELINE_ON_MIGRATE=true` và `SPRING_FLYWAY_BASELINE_VERSION=5`, rồi redeploy. Flyway sẽ ghi nhận schema hiện tại là baseline V5 và chỉ chạy các migration có version lớn hơn 5. Sau khi API chạy thành công, xóa hai biến này hoặc đặt `SPRING_FLYWAY_BASELINE_ON_MIGRATE=false`. Chỉ baseline nếu schema được tạo từ đúng file SQL V1–V5 của dự án. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
+Nếu chạy schema đầy đủ từ `tidb-cloud-setup.sql` trước lần khởi động Flyway đầu tiên, baseline version phải khớp schema cuối file (hiện tại là `8`). Nếu database đã được baseline trước đó ở phiên bản cũ, giữ nguyên lịch sử hiện tại và áp dụng migration mới theo hướng dẫn từng phiên bản; không baseline lại. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
 
 Dữ liệu đăng nhập demo dùng cùng mật khẩu `TroVui!2026Local` cho tất cả tài khoản, chỉ dùng để thử nghiệm và cần xóa/đổi trước khi đưa dữ liệu thật lên. TiDB tắt kiểm tra `CHECK` constraints mặc định; có thể bật ở cấp cluster nếu muốn database cũng thực thi các điều kiện này. [TiDB CHECK constraints](https://docs.pingcap.com/tidbcloud/constraints/)
 

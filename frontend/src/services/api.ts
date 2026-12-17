@@ -173,6 +173,14 @@ export const api = {
       role: Exclude<Role, 'admin'>;
     }) => request<{ id: number }>('/auth/register', json('POST', data)),
     logout: () => request<void>('/auth/logout', json('POST')),
+    requestPasswordReset: (email: string) =>
+      request<{ message: string }>('/auth/password/forgot', json('POST', { email })),
+    verifyPasswordResetCode: (email: string, code: string) =>
+      request<void>('/auth/password/verify', json('POST', { email, code })),
+    resetPassword: (email: string, code: string, password: string) =>
+      request<void>('/auth/password/reset', json('POST', { email, code, password })),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      request<void>('/profile/password', json('PUT', { currentPassword, newPassword })),
   },
   rooms: {
     list: () => request<Room[]>('/rooms'),

@@ -26,6 +26,24 @@ public final class Requests {
     }
   }
 
+  public record ForgotPassword(@NotBlank @Email @Size(max = 190) String email) {}
+
+  public record VerifyPasswordCode(
+    @NotBlank @Email @Size(max = 190) String email,
+    @NotBlank @Pattern(regexp = "[0-9]{6}") String code
+  ) {}
+
+  public record ResetPassword(
+    @NotBlank @Email @Size(max = 190) String email,
+    @NotBlank @Pattern(regexp = "[0-9]{6}") String code,
+    @NotBlank @Size(min = 10, max = 72) String password
+  ) {}
+
+  public record ChangePassword(
+    @NotBlank @Size(max = 72) String currentPassword,
+    @NotBlank @Size(min = 10, max = 72) String newPassword
+  ) {}
+
   public record ProfileInput(
     @NotBlank @Size(max = 100) String name,
     @Size(max = 20) String phone,
