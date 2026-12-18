@@ -4,9 +4,9 @@ import static vn.trovui.common.Database.*;
 
 import jakarta.validation.Valid;
 import java.util.*;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -102,7 +102,11 @@ public class ApiController {
     return rooms.create(input, db.actor(auth), uploads, manifest, thumbnailIndex);
   }
 
-  @RequestMapping(value = "/rooms/{id}", method = { RequestMethod.PUT, RequestMethod.PATCH }, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @RequestMapping(
+    value = "/rooms/{id}",
+    method = { RequestMethod.PUT, RequestMethod.PATCH },
+    consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+  )
   Object updateRoom(
     @PathVariable long id,
     @Valid @RequestPart("room") Requests.RoomInput input,
@@ -115,10 +119,16 @@ public class ApiController {
   }
 
   @GetMapping("/rooms/{roomId}/images/{imageId}")
-  ResponseEntity<byte[]> roomImage(@PathVariable long roomId, @PathVariable long imageId, Authentication auth) {
+  ResponseEntity<byte[]> roomImage(
+    @PathVariable long roomId,
+    @PathVariable long imageId,
+    Authentication auth
+  ) {
     Map<String, Object> image = rooms.image(roomId, imageId, optional(auth));
     return ResponseEntity.ok()
-      .contentType(MediaType.parseMediaType(Objects.toString(image.get("contentType"), "image/jpeg")))
+      .contentType(
+        MediaType.parseMediaType(Objects.toString(image.get("contentType"), "image/jpeg"))
+      )
       .cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(12)).cachePrivate())
       .body((byte[]) image.get("imageData"));
   }
@@ -149,6 +159,41 @@ public class ApiController {
   @ResponseStatus(HttpStatus.CREATED)
   Object createRental(@Valid @RequestBody Requests.RentalInput input, Authentication auth) {
     return rentals.create(input, db.actor(auth));
+  }
+
+  @PostMapping("/rentals/{id}/contract")
+  Object startRentalContract(@PathVariable long id, Authentication auth) {
+    return rentals.startContract(id, db.actor(auth));
+  }
+
+  @GetMapping("/rentals/{id}/contract")
+  Object rentalContract(@PathVariable long id, Authentication auth) {
+    return rentals.contract(id, db.actor(auth));
+  }
+
+  @PostMapping("/rentals/{id}/contract/sign")
+  Object signRentalContract(
+    @PathVariable long id,
+    @Valid @RequestBody Requests.ContractSignatureInput input,
+    Authentication auth,
+    jakarta.servlet.http.HttpServletRequest request
+  ) {
+    return rentals.signContract(
+      id,
+      input,
+      db.actor(auth),
+      request.getRemoteAddr(),
+      request.getHeader("User-Agent")
+    );
+  }
+
+  @PostMapping("/rentals/{id}/contract/reject")
+  Object rejectRentalContract(
+    @PathVariable long id,
+    @Valid @RequestBody Requests.ContractRejectInput input,
+    Authentication auth
+  ) {
+    return rentals.rejectContract(id, input, db.actor(auth));
   }
 
   @PostMapping("/rentals/{id}/end")
@@ -264,6 +309,12 @@ public class ApiController {
   @ResponseStatus(HttpStatus.CREATED)
   Object ticket(@Valid @RequestBody Requests.TicketInput input, Authentication auth) {
     return rentals.ticket(input, db.actor(auth));
+  }
+
+  @PatchMapping("/support-tickets/{id}/confirm")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void confirmTicket(@PathVariable long id, Authentication auth) {
+    rentals.confirmTicket(id, db.actor(auth));
   }
 
   @PatchMapping("/support-tickets/{id}/resolve")

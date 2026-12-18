@@ -67,6 +67,7 @@ export interface Rental {
   tenant: string;
   tenantEmail: string;
   owner: string;
+  ownerPhone: string;
   address: string;
   district: string;
   mapUrl?: string;
@@ -80,6 +81,40 @@ export interface Rental {
   waterRate: number;
   service: number;
   status: 'active' | 'ended';
+  contractStatus: 'legacy' | 'pending_landlord' | 'pending_tenant' | 'signed' | 'rejected';
+}
+export interface RentalContractSignature {
+  role: 'landlord' | 'tenant';
+  name: string;
+  contractHash: string;
+  signedAt: string;
+}
+export interface RentalContract {
+  rentalId: number;
+  status: 'pending_landlord' | 'pending_tenant' | 'signed' | 'rejected';
+  contractHash: string;
+  activateOnSign: boolean;
+  createdAt: string;
+  snapshot: {
+    contractNumber: string;
+    templateVersion: number;
+    createdAt: string;
+    room: { code: string; title: string; address: string; district: string };
+    landlord: { name: string; email: string; phone: string };
+    tenant: { name: string; email: string; phone: string };
+    terms: {
+      startDate: string;
+      endDate: string;
+      rent: number;
+      deposit: number;
+      electricityRate: number;
+      waterRate: number;
+      service: number;
+    };
+    clauses: string[];
+    additionalTerms: string;
+  };
+  signatures: RentalContractSignature[];
 }
 export interface Payment {
   configured: boolean;
@@ -96,7 +131,7 @@ export interface Ticket {
   rentalId: number;
   title: string;
   content: string;
-  status: string;
+  status: 'open' | 'confirmed' | 'resolved';
   room: string;
 }
 export interface Appointment {
@@ -107,7 +142,7 @@ export interface Appointment {
   phone: string;
   date: string;
   time: string;
-  status: string;
+  status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
 }
 export interface ServerInvoice extends Invoice {
   rentalId: number;
@@ -125,7 +160,8 @@ export class ApiError extends Error {
 }
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const headers = new Headers(options?.headers);
-  if (options?.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
+  if (options?.body && !(options.body instanceof FormData))
+    headers.set('Content-Type', 'application/json');
   if (options?.method && !['GET', 'HEAD'].includes(options.method)) {
     const csrfResponse = await fetch(`${baseUrl}/auth/csrf`, { credentials: 'include' });
     if (!csrfResponse.ok)
@@ -200,10 +236,18 @@ export const api = {
   },
   rooms: {
     list: () => request<Room[]>('/rooms'),
+    get: (id: number) => request<Room>(`/rooms/${id}`),
     mine: () => request<Room[]>('/rooms/mine'),
-    create: (room: Omit<Room, 'id'>) => request<Room>(`/rooms?thumbnailIndex=${room.thumbnailIndex || 0}`, { method: 'POST', body: roomForm(room as Room) }),
+    create: (room: Omit<Room, 'id'>) =>
+      request<Room>(`/rooms?thumbnailIndex=${room.thumbnailIndex || 0}`, {
+        method: 'POST',
+        body: roomForm(room as Room),
+      }),
     update: (id: number, room: Omit<Room, 'id'>) =>
-      request<Room>(`/rooms/${id}?thumbnailIndex=${room.thumbnailIndex || 0}`, { method: 'PUT', body: roomForm(room as Room) }),
+      request<Room>(`/rooms/${id}?thumbnailIndex=${room.thumbnailIndex || 0}`, {
+        method: 'PUT',
+        body: roomForm(room as Room),
+      }),
     review: (id: number) => request<RoomReview>(`/rooms/${id}/review`),
     resubmit: (id: number) => request<RoomReview>(`/rooms/${id}/resubmit`, json('POST')),
   },
@@ -232,6 +276,15 @@ export const api = {
   },
   rentals: {
     list: () => request<Rental[]>('/rentals'),
+    contract: (id: number) => request<RentalContract>(`/rentals/${id}/contract`),
+    startContract: (id: number) => request<RentalContract>(`/rentals/${id}/contract`, json('POST')),
+    signContract: (id: number, password: string) =>
+      request<RentalContract>(
+        `/rentals/${id}/contract/sign`,
+        json('POST', { password, consent: true }),
+      ),
+    rejectContract: (id: number, password: string, reason: string) =>
+      request<RentalContract>(`/rentals/${id}/contract/reject`, json('POST', { password, reason })),
     lookup: (email: string) =>
       request<Pick<User, 'id' | 'name' | 'email'>[]>(
         `/tenants/lookup?email=${encodeURIComponent(email)}`,
@@ -246,6 +299,7 @@ export const api = {
       electricityRate: number;
       waterRate: number;
       service: number;
+      additionalTerms: string;
     }) => request<Rental>('/rentals', json('POST', data)),
     end: (id: number) => request<Rental>(`/rentals/${id}/end`, json('POST')),
   },
@@ -279,13 +333,15 @@ export const api = {
     list: () => request<Appointment[]>('/appointments'),
     create: (data: { roomId: number; name: string; phone: string; date: string; time: string }) =>
       request<{ id: number }>('/appointments', json('POST', data)),
-    update: (id: number, status: 'confirmed' | 'cancelled') =>
+    update: (id: number, status: 'confirmed' | 'cancelled' | 'completed') =>
       request<void>(`/appointments/${id}`, json('PATCH', { status })),
   },
   tickets: {
     list: () => request<Ticket[]>('/support-tickets'),
     create: (data: { rentalId: number; title: string; content: string }) =>
       request<{ id: number }>('/support-tickets', json('POST', data)),
+    confirm: (id: number) =>
+      request<void>(`/support-tickets/${id}/confirm`, json('PATCH')),
     resolve: (id: number) => request<void>(`/support-tickets/${id}/resolve`, json('PATCH')),
   },
   chat: {

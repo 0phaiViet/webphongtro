@@ -83,7 +83,18 @@ public final class Requests {
     @Min(100000) @Max(100000000) long rent,
     @Min(0) @Max(1000000) long electricityRate,
     @Min(0) @Max(1000000) long waterRate,
-    @Min(0) @Max(100000000) long service
+    @Min(0) @Max(100000000) long service,
+    @Size(max = 4000) String additionalTerms
+  ) {}
+
+  public record ContractSignatureInput(
+    @NotBlank @Size(max = 72) String password,
+    @NotNull Boolean consent
+  ) {}
+
+  public record ContractRejectInput(
+    @NotBlank @Size(max = 72) String password,
+    @NotBlank @Size(max = 500) String reason
   ) {}
 
   public record InvoiceInput(
@@ -120,6 +131,6 @@ public final class Requests {
   public record ChatInput(@NotBlank @Size(max = 2000) String message) {}
 
   public record StateInput(
-    @NotNull @Pattern(regexp = "confirmed|cancelled|resolved") String status
+    @NotNull @Pattern(regexp = "confirmed|cancelled|completed|resolved") String status
   ) {}
 }

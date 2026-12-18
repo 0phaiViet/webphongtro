@@ -1,4 +1,4 @@
--- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V9) và bộ dữ liệu demo local.
+-- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V14) và bộ dữ liệu demo local.
 -- Database đích: trovui. File có thể chạy lại; DDL dùng IF NOT EXISTS,
 -- dữ liệu mẫu dùng INSERT IGNORE/NOT EXISTS để tránh nhân đôi.
 --
@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS rentals (
   water_rate BIGINT NOT NULL,
   service BIGINT NOT NULL,
   status VARCHAR(16) NOT NULL DEFAULT 'active',
+  contract_status VARCHAR(24) NOT NULL DEFAULT 'legacy',
   active_room BIGINT GENERATED ALWAYS AS (CASE WHEN status='active' THEN room_id ELSE NULL END) STORED,
   CONSTRAINT uq_active_room UNIQUE (active_room),
   CONSTRAINT chk_rental_deposit CHECK (deposit >= 0),
@@ -171,6 +172,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   visit_date DATE NOT NULL,
   visit_time VARCHAR(5) NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  completed_at TIMESTAMP NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT chk_appointment_status CHECK (status IN ('pending','confirmed','cancelled')),
   CONSTRAINT fk_appointment_room FOREIGN KEY (room_id) REFERENCES rooms(id),
@@ -184,6 +186,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
   title VARCHAR(100) NOT NULL,
   content TEXT NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'open',
+  confirmed_at TIMESTAMP NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT chk_ticket_status CHECK (status IN ('open','resolved')),
   CONSTRAINT fk_ticket_rental FOREIGN KEY (rental_id) REFERENCES rentals(id)
@@ -210,6 +213,37 @@ CREATE TABLE IF NOT EXISTS payment_events (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_payment_invoice FOREIGN KEY (invoice_id) REFERENCES invoices(id),
   CONSTRAINT fk_payment_user FOREIGN KEY (recorded_by) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS rental_contracts (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  rental_id BIGINT NOT NULL UNIQUE,
+  snapshot JSON NOT NULL,
+  contract_hash CHAR(64) NOT NULL,
+  status VARCHAR(24) NOT NULL,
+  activate_on_sign BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT chk_rental_contract_status CHECK (status IN ('pending_landlord','pending_tenant','signed','rejected')),
+  CONSTRAINT fk_contract_rental FOREIGN KEY (rental_id) REFERENCES rentals(id),
+  INDEX idx_contract_status (status,updated_at)
+);
+
+CREATE TABLE IF NOT EXISTS rental_contract_signatures (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  rental_id BIGINT NOT NULL,
+  signer_id BIGINT NOT NULL,
+  signer_role VARCHAR(16) NOT NULL,
+  signer_name VARCHAR(100) NOT NULL,
+  contract_hash CHAR(64) NOT NULL,
+  source_ip VARCHAR(45) NOT NULL DEFAULT '',
+  user_agent VARCHAR(255) NOT NULL DEFAULT '',
+  signed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT chk_contract_signer_role CHECK (signer_role IN ('landlord','tenant')),
+  CONSTRAINT uq_contract_signature_role UNIQUE (rental_id,signer_role),
+  CONSTRAINT fk_contract_signature_rental FOREIGN KEY (rental_id) REFERENCES rentals(id),
+  CONSTRAINT fk_contract_signature_user FOREIGN KEY (signer_id) REFERENCES users(id),
+  INDEX idx_contract_signature_history (rental_id,signed_at)
 );
 
 CREATE TABLE IF NOT EXISTS notifications (
@@ -304,8 +338,8 @@ WHERE r.id IN (3,5,6) AND r.review_status='approved'
     SELECT 1 FROM room_reviews rr WHERE rr.room_id=r.id AND rr.action='approved'
   );
 
--- Các bảng appointments, favorites, support_tickets, chat_messages,
--- payment_events và notifications để trống giống bộ seed local ban đầu.
+-- appointments, favorites, support_tickets, chat_messages, payment_events,
+-- notifications, rental_contracts, and rental_contract_signatures are empty in the local demo seed.
 
 SELECT 'users' AS table_name, COUNT(*) AS sample_rows FROM users
 UNION ALL SELECT 'rooms', COUNT(*) FROM rooms
@@ -313,4 +347,6 @@ UNION ALL SELECT 'room_amenities', COUNT(*) FROM room_amenities
 UNION ALL SELECT 'rentals', COUNT(*) FROM rentals
 UNION ALL SELECT 'invoices', COUNT(*) FROM invoices
 UNION ALL SELECT 'room_reviews', COUNT(*) FROM room_reviews
+UNION ALL SELECT 'rental_contracts', COUNT(*) FROM rental_contracts
+UNION ALL SELECT 'rental_contract_signatures', COUNT(*) FROM rental_contract_signatures
 UNION ALL SELECT 'notifications', COUNT(*) FROM notifications;
