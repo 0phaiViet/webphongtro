@@ -28,6 +28,7 @@ import {
   LiveInvoiceEditor,
   RentalEditor,
 } from '../features/management/components/ManagementDialogs';
+import { RentalContractDialog } from '../features/management/components/RentalContractDialog';
 import LiveChat from '../features/chat/ChatPage';
 import AdminApp from '../features/moderation/AdminApp';
 import { OwnerReviewDialog, ReviewBadge } from '../features/moderation/components/ReviewInfo';
@@ -85,6 +86,7 @@ export default function App() {
   const [createRental, setCreateRental] = useState(false);
   const [bank, setBank] = useState(false);
   const [endRental, setEndRental] = useState<Rental | null>(null);
+  const [contractRental, setContractRental] = useState<Rental | null>(null);
   const [reviewRoom, setReviewRoom] = useState<Room | null>(null);
   useEffect(() => {
     let active = true;
@@ -210,6 +212,13 @@ export default function App() {
   const owner = user.role === 'landlord';
   const nav = owner ? ownerNav : tenantNav;
   const managed = rooms.filter((r) => r.ownerManaged);
+  const contractsAwaitingSignature = rentals.filter((r) =>
+    ['pending_landlord', 'pending_tenant'].includes(r.contractStatus),
+  );
+  const activeRentalsWithoutPendingContract = rentals.filter(
+    (r) =>
+      r.status === 'active' && !['pending_landlord', 'pending_tenant'].includes(r.contractStatus),
+  );
   const bill = invoices.find((i) => i.id === invoiceId);
   const currentMonth = new Date().toLocaleDateString('sv-SE').slice(0, 7);
   const currentInvoices = invoices.filter((i) => i.month === currentMonth);
@@ -432,7 +441,9 @@ export default function App() {
                               <img src={r.image} alt="" />
                               <div>
                                 <strong>{r.title}</strong>
-                                <small>Mã phòng: {r.code || `P${String(r.id).padStart(3, '0')}`}</small>
+                                <small>
+                                  Mã phòng: {r.code || `P${String(r.id).padStart(3, '0')}`}
+                                </small>
                               </div>
                             </div>
                           </td>
@@ -508,13 +519,37 @@ export default function App() {
                             {r.startDate} → {r.endDate}
                           </td>
                           <td>{money(r.rent)}</td>
-                          <td>{r.status === 'active' ? 'Đang hiệu lực' : 'Đã kết thúc'}</td>
                           <td>
-                            {r.status === 'active' && (
-                              <button className="text-button" onClick={() => setEndRental(r)}>
-                                Kết thúc
-                              </button>
-                            )}
+                            {r.contractStatus === 'pending_landlord'
+                              ? 'Chờ chủ trọ ký'
+                              : r.contractStatus === 'pending_tenant'
+                                ? 'Chờ người thuê ký'
+                                : r.contractStatus === 'signed'
+                                  ? r.status === 'active'
+                                    ? 'Đang hiệu lực'
+                                    : 'Đã kết thúc'
+                                  : r.status === 'active'
+                                    ? 'Đang hiệu lực · chưa tạo bản điện tử'
+                                    : 'Đã kết thúc'}
+                          </td>
+                          <td>
+                            <div className="contract-table-actions">
+                              {(r.status === 'active' || r.contractStatus !== 'legacy') && (
+                                <button
+                                  className="text-button"
+                                  onClick={() => setContractRental(r)}
+                                >
+                                  {r.contractStatus === 'legacy'
+                                    ? 'Tạo hợp đồng điện tử'
+                                    : 'Xem hợp đồng'}
+                                </button>
+                              )}
+                              {r.status === 'active' && (
+                                <button className="text-button" onClick={() => setEndRental(r)}>
+                                  Kết thúc
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -563,62 +598,102 @@ export default function App() {
                 title="Phòng đang thuê."
                 text="Thông tin hợp đồng và đơn giá thuê phòng của bạn."
               />
-              {rentals
-                .filter((r) => r.status === 'active')
-                .map((r) => (
-                  <section className="panel live-rental" key={r.id}>
-                    <img src={r.image} alt={r.room} />
-                    <div>
-                      <StatusBadge status="occupied" />
-                      <h2>{r.room}</h2>
-                      <p className="subtle">
-                        {r.address}, {r.district}
-                      </p>
-                      {r.mapUrl && <a className="button button-outline map-directions-button" href={r.mapUrl} target="_blank" rel="noreferrer">Mở vị trí trên Google Maps</a>}
-                      <div className="rental-facts">
-                        <span>
-                          Tiền thuê<strong>{money(r.rent)} / tháng</strong>
-                        </span>
-                        <span>
-                          Tiền cọc<strong>{money(r.deposit)}</strong>
-                        </span>
-                        <span>
-                          Thời hạn
-                          <strong>
-                            {r.startDate} → {r.endDate}
-                          </strong>
-                        </span>
-                        <span>
-                          Dịch vụ<strong>{money(r.service)} / tháng</strong>
-                        </span>
-                        <span>
-                          Chủ trọ
-                          <strong>{r.owner}</strong>
-                          <strong>
-                            {r.ownerPhone ? (
-                              <a href={`tel:${r.ownerPhone}`}>SĐT: {r.ownerPhone}</a>
-                            ) : (
-                              'Chưa cung cấp số điện thoại'
-                            )}
-                          </strong>
-                        </span>
-                        <span>
-                          Điện / nước
-                          <strong>
-                            {money(r.electricityRate)} / kWh · {money(r.waterRate)} / m³
-                          </strong>
-                        </span>
+              {contractsAwaitingSignature.length > 0 && (
+                <section className="panel contract-pending-panel">
+                  <div className="panel-heading">
+                    <h2>Hợp đồng điện tử cần xác nhận</h2>
+                  </div>
+                  {contractsAwaitingSignature.map((r) => (
+                    <div className="contract-pending-row" key={r.id}>
+                      <div>
+                        <strong>{r.room}</strong>
+                        <p>
+                          {r.contractStatus === 'pending_tenant'
+                            ? 'Chủ trọ đã ký. Hợp đồng đang chờ bạn xác nhận.'
+                            : 'Hợp đồng đang chờ chủ trọ ký trước.'}
+                        </p>
                       </div>
+                      <button
+                        className="button button-primary"
+                        onClick={() => setContractRental(r)}
+                      >
+                        Xem hợp đồng
+                      </button>
                     </div>
-                  </section>
-                ))}
-              {!rentals.some((r) => r.status === 'active') && (
-                <EmptyState
-                  icon={<House size={26} />}
-                  title="Bạn chưa có phòng đang thuê"
-                  text="Hợp đồng sẽ xuất hiện sau khi chủ trọ tạo hợp đồng với tài khoản của bạn."
-                />
+                  ))}
+                </section>
               )}
+              {activeRentalsWithoutPendingContract.map((r) => (
+                <section className="panel live-rental" key={r.id}>
+                  <img src={r.image} alt={r.room} />
+                  <div>
+                    <StatusBadge status="occupied" />
+                    <h2>{r.room}</h2>
+                    <p className="subtle">
+                      {r.address}, {r.district}
+                    </p>
+                    {r.mapUrl && (
+                      <a
+                        className="button button-outline map-directions-button"
+                        href={r.mapUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Mở vị trí trên Google Maps
+                      </a>
+                    )}
+                    <div className="rental-facts">
+                      <span>
+                        Tiền thuê<strong>{money(r.rent)} / tháng</strong>
+                      </span>
+                      <span>
+                        Tiền cọc<strong>{money(r.deposit)}</strong>
+                      </span>
+                      <span>
+                        Thời hạn
+                        <strong>
+                          {r.startDate} → {r.endDate}
+                        </strong>
+                      </span>
+                      <span>
+                        Dịch vụ<strong>{money(r.service)} / tháng</strong>
+                      </span>
+                      <span>
+                        Chủ trọ
+                        <strong>{r.owner}</strong>
+                        <strong>
+                          {r.ownerPhone ? (
+                            <a href={`tel:${r.ownerPhone}`}>SĐT: {r.ownerPhone}</a>
+                          ) : (
+                            'Chưa cung cấp số điện thoại'
+                          )}
+                        </strong>
+                      </span>
+                      <span>
+                        Điện / nước
+                        <strong>
+                          {money(r.electricityRate)} / kWh · {money(r.waterRate)} / m³
+                        </strong>
+                      </span>
+                    </div>
+                    <button
+                      className="button button-outline"
+                      onClick={() => setContractRental(r)}
+                    >
+                      <FileText size={16} />
+                      Xem hợp đồng
+                    </button>
+                  </div>
+                </section>
+              ))}
+              {!activeRentalsWithoutPendingContract.length &&
+                !contractsAwaitingSignature.length && (
+                  <EmptyState
+                    icon={<House size={26} />}
+                    title="Bạn chưa có phòng đang thuê"
+                    text="Hợp đồng sẽ xuất hiện sau khi chủ trọ tạo hợp đồng với tài khoản của bạn."
+                  />
+                )}
             </>
           )}
           {page === 'requests' && (
@@ -825,6 +900,14 @@ export default function App() {
           onChange={refresh}
         />
       )}
+      {contractRental && (
+        <RentalContractDialog
+          rental={contractRental}
+          user={user}
+          close={() => setContractRental(null)}
+          refresh={refresh}
+        />
+      )}
       {bill && (
         <LiveInvoice
           invoice={bill}
@@ -891,15 +974,22 @@ function ProfilePage({ user, onSaved }: { user: User; onSaved: (user: User) => v
       active = false;
     };
   }, []);
-  if (changePasswordPage) return (
-    <section className="profile-page">
-      <div className="page-intro">
-        <div><span className="eyebrow">BẢO MẬT TÀI KHOẢN</span><h1>Đổi mật khẩu</h1><p>Cập nhật mật khẩu để bảo vệ tài khoản của bạn.</p></div>
-        <button className="button button-outline" onClick={() => setChangePasswordPage(false)}>Quay lại trang cá nhân</button>
-      </div>
-      <PasswordChangeForm />
-    </section>
-  );
+  if (changePasswordPage)
+    return (
+      <section className="profile-page">
+        <div className="page-intro">
+          <div>
+            <span className="eyebrow">BẢO MẬT TÀI KHOẢN</span>
+            <h1>Đổi mật khẩu</h1>
+            <p>Cập nhật mật khẩu để bảo vệ tài khoản của bạn.</p>
+          </div>
+          <button className="button button-outline" onClick={() => setChangePasswordPage(false)}>
+            Quay lại trang cá nhân
+          </button>
+        </div>
+        <PasswordChangeForm />
+      </section>
+    );
   return (
     <section className="profile-page">
       <div className="page-intro">
@@ -1020,7 +1110,12 @@ function ProfilePage({ user, onSaved }: { user: User; onSaved: (user: User) => v
           {busy ? 'Đang lưu...' : 'Lưu thay đổi'}
         </button>
       </form>
-      <button className="button button-outline password-open-button" onClick={() => setChangePasswordPage(true)}>Đổi mật khẩu</button>
+      <button
+        className="button button-outline password-open-button"
+        onClick={() => setChangePasswordPage(true)}
+      >
+        Đổi mật khẩu
+      </button>
     </section>
   );
 }
@@ -1030,33 +1125,87 @@ function PasswordChangeForm() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   return (
-    <form className="panel profile-form password-change-form" onSubmit={async (event) => {
-      event.preventDefault();
-      const target = event.currentTarget;
-      const form = new FormData(target);
-      const currentPassword = String(form.get('currentPassword'));
-      const newPassword = String(form.get('newPassword'));
-      if (newPassword !== String(form.get('confirmPassword'))) { setError('Mật khẩu xác nhận chưa trùng khớp.'); setSaved(false); return; }
-      setBusy(true); setError(''); setSaved(false);
-      try {
-        await api.auth.changePassword(currentPassword, newPassword);
-        target.reset();
-        setSaved(true);
-      } catch (e) { setError(errorText(e)); }
-      finally { setBusy(false); }
-    }}>
+    <form
+      className="panel profile-form password-change-form"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const target = event.currentTarget;
+        const form = new FormData(target);
+        const currentPassword = String(form.get('currentPassword'));
+        const newPassword = String(form.get('newPassword'));
+        if (newPassword !== String(form.get('confirmPassword'))) {
+          setError('Mật khẩu xác nhận chưa trùng khớp.');
+          setSaved(false);
+          return;
+        }
+        setBusy(true);
+        setError('');
+        setSaved(false);
+        try {
+          await api.auth.changePassword(currentPassword, newPassword);
+          target.reset();
+          setSaved(true);
+        } catch (e) {
+          setError(errorText(e));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
       <div className="password-section-heading">
-        <div><span className="eyebrow">BẢO MẬT</span><h2>Đổi mật khẩu</h2></div>
+        <div>
+          <span className="eyebrow">BẢO MẬT</span>
+          <h2>Đổi mật khẩu</h2>
+        </div>
         <p className="subtle">Dùng mật khẩu mới dài ít nhất 10 ký tự.</p>
       </div>
       <div className="profile-fields">
-        <label className="field">Mật khẩu hiện tại<input name="currentPassword" type="password" autoComplete="current-password" maxLength={72} required /></label>
-        <label className="field">Mật khẩu mới<input name="newPassword" type="password" autoComplete="new-password" minLength={10} maxLength={72} required /></label>
-        <label className="field">Nhập lại mật khẩu mới<input name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={72} required /></label>
+        <label className="field">
+          Mật khẩu hiện tại
+          <input
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            maxLength={72}
+            required
+          />
+        </label>
+        <label className="field">
+          Mật khẩu mới
+          <input
+            name="newPassword"
+            type="password"
+            autoComplete="new-password"
+            minLength={10}
+            maxLength={72}
+            required
+          />
+        </label>
+        <label className="field">
+          Nhập lại mật khẩu mới
+          <input
+            name="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            minLength={10}
+            maxLength={72}
+            required
+          />
+        </label>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {saved && <p className="profile-saved" role="status">Đã đổi mật khẩu thành công.</p>}
-      <button className="button button-primary" disabled={busy}>{busy ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}</button>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p className="profile-saved" role="status">
+          Đã đổi mật khẩu thành công.
+        </p>
+      )}
+      <button className="button button-primary" disabled={busy}>
+        {busy ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
+      </button>
     </form>
   );
 }
@@ -1163,7 +1312,17 @@ function AuthScreen({
           <Brand />
         </div>
         <span className="eyebrow">CHÀO MỪNG BẠN</span>
-        <h2>{forgot ? !codeSent ? 'Quên mật khẩu' : !codeVerified ? 'Nhập mã xác nhận' : 'Đặt mật khẩu mới' : register ? 'Bắt đầu cùng Trọ Vui' : 'Thật vui khi gặp lại bạn'}</h2>
+        <h2>
+          {forgot
+            ? !codeSent
+              ? 'Quên mật khẩu'
+              : !codeVerified
+                ? 'Nhập mã xác nhận'
+                : 'Đặt mật khẩu mới'
+            : register
+              ? 'Bắt đầu cùng Trọ Vui'
+              : 'Thật vui khi gặp lại bạn'}
+        </h2>
         <p className="subtle">
           {forgot
             ? !codeSent
@@ -1172,8 +1331,8 @@ function AuthScreen({
                 ? `Nhập mã 6 số đã gửi đến ${resetEmail}.`
                 : 'Mã đã được xác nhận. Tạo mật khẩu mới cho tài khoản.'
             : register
-            ? 'Tạo tài khoản để tìm phòng hoặc quản lý nhà trọ.'
-            : 'Đăng nhập để tiếp tục hành trình của bạn.'}
+              ? 'Tạo tài khoản để tìm phòng hoặc quản lý nhà trọ.'
+              : 'Đăng nhập để tiếp tục hành trình của bạn.'}
         </p>
         <form
           className="form-stack"
@@ -1190,7 +1349,9 @@ function AuthScreen({
                   await api.auth.requestPasswordReset(requestedEmail);
                   setResetEmail(requestedEmail);
                   setCodeSent(true);
-                  setNotice('Nếu email có tài khoản, mã xác nhận gồm 6 số đã được gửi. Mã có hiệu lực trong 10 phút.');
+                  setNotice(
+                    'Nếu email có tài khoản, mã xác nhận gồm 6 số đã được gửi. Mã có hiệu lực trong 10 phút.',
+                  );
                 } else if (!codeVerified) {
                   const code = String(data.get('code'));
                   await api.auth.verifyPasswordResetCode(resetEmail, code);
@@ -1199,7 +1360,8 @@ function AuthScreen({
                   setNotice('Mã xác nhận chính xác. Bây giờ hãy tạo mật khẩu mới.');
                 } else {
                   const password = String(data.get('newPassword'));
-                  if (password !== String(data.get('confirmPassword'))) throw new Error('Mật khẩu xác nhận chưa trùng khớp.');
+                  if (password !== String(data.get('confirmPassword')))
+                    throw new Error('Mật khẩu xác nhận chưa trùng khớp.');
                   await api.auth.resetPassword(resetEmail, resetCode, password);
                   setForgot(false);
                   setCodeSent(false);
@@ -1243,36 +1405,80 @@ function AuthScreen({
               </label>
             </>
           )}
-          {(!forgot || !codeSent) && <label className="field">
-            Email
-            <input
-              name="email"
-              autoComplete="email"
-              type="email"
-              required
-              maxLength={190}
-              placeholder="ban@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.currentTarget.value)}
-            />
-          </label>}
-          {forgot && codeSent && !codeVerified && <label className="field">Mã xác nhận<input name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} required value={resetCode} onChange={(event) => setResetCode(event.currentTarget.value)} placeholder="6 chữ số trong email" /></label>}
-          {forgot && codeVerified && <>
-            <label className="field">Mật khẩu mới<input name="newPassword" type="password" autoComplete="new-password" minLength={10} maxLength={72} required placeholder="Ít nhất 10 ký tự" /></label>
-            <label className="field">Nhập lại mật khẩu mới<input name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={72} required /></label>
-          </>}
-          {!forgot && <label className="field">
-            Mật khẩu
-            <input
-              name="password"
-              type="password"
-              autoComplete={register ? 'new-password' : 'current-password'}
-              required
-              minLength={register ? 10 : 1}
-              maxLength={72}
-              placeholder={register ? 'Ít nhất 10 ký tự' : 'Mật khẩu của bạn'}
-            />
-          </label>}
+          {(!forgot || !codeSent) && (
+            <label className="field">
+              Email
+              <input
+                name="email"
+                autoComplete="email"
+                type="email"
+                required
+                maxLength={190}
+                placeholder="ban@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.currentTarget.value)}
+              />
+            </label>
+          )}
+          {forgot && codeSent && !codeVerified && (
+            <label className="field">
+              Mã xác nhận
+              <input
+                name="code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                minLength={6}
+                maxLength={6}
+                required
+                value={resetCode}
+                onChange={(event) => setResetCode(event.currentTarget.value)}
+                placeholder="6 chữ số trong email"
+              />
+            </label>
+          )}
+          {forgot && codeVerified && (
+            <>
+              <label className="field">
+                Mật khẩu mới
+                <input
+                  name="newPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={10}
+                  maxLength={72}
+                  required
+                  placeholder="Ít nhất 10 ký tự"
+                />
+              </label>
+              <label className="field">
+                Nhập lại mật khẩu mới
+                <input
+                  name="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={10}
+                  maxLength={72}
+                  required
+                />
+              </label>
+            </>
+          )}
+          {!forgot && (
+            <label className="field">
+              Mật khẩu
+              <input
+                name="password"
+                type="password"
+                autoComplete={register ? 'new-password' : 'current-password'}
+                required
+                minLength={register ? 10 : 1}
+                maxLength={72}
+                placeholder={register ? 'Ít nhất 10 ký tự' : 'Mật khẩu của bạn'}
+              />
+            </label>
+          )}
           {(error || serverError) && (
             <p className="form-error" role="alert">
               {error || serverError}
@@ -1284,28 +1490,104 @@ function AuthScreen({
             </div>
           )}
           <button disabled={pending} className="button button-primary">
-            {pending ? 'Đang xử lý...' : forgot ? !codeSent ? 'Gửi mã xác nhận' : !codeVerified ? 'Xác nhận mã' : 'Đặt lại mật khẩu' : register ? 'Tạo tài khoản' : 'Đăng nhập'}
+            {pending
+              ? 'Đang xử lý...'
+              : forgot
+                ? !codeSent
+                  ? 'Gửi mã xác nhận'
+                  : !codeVerified
+                    ? 'Xác nhận mã'
+                    : 'Đặt lại mật khẩu'
+                : register
+                  ? 'Tạo tài khoản'
+                  : 'Đăng nhập'}
           </button>
         </form>
         {forgot ? (
           <>
-            {codeSent && !codeVerified && <p className="auth-switch"><button type="button" disabled={pending} onClick={async () => {
-              setError(''); setNotice(''); setPending(true);
-              try { await api.auth.requestPasswordReset(resetEmail); setResetCode(''); setNotice('Nếu email có tài khoản, mã xác nhận mới đã được gửi. Mã mới có hiệu lực trong 10 phút.'); }
-              catch (e) { setError(errorText(e)); }
-              finally { setPending(false); }
-            }}>Gửi lại mã</button><span> · </span><button type="button" onClick={() => { setCodeSent(false); setError(''); setNotice(''); }}>Đổi email</button></p>}
-            <p className="auth-switch"><button type="button" onClick={() => { setForgot(false); setCodeSent(false); setCodeVerified(false); setResetCode(''); setError(''); setNotice(''); }}>Quay lại đăng nhập</button></p>
+            {codeSent && !codeVerified && (
+              <p className="auth-switch">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={async () => {
+                    setError('');
+                    setNotice('');
+                    setPending(true);
+                    try {
+                      await api.auth.requestPasswordReset(resetEmail);
+                      setResetCode('');
+                      setNotice(
+                        'Nếu email có tài khoản, mã xác nhận mới đã được gửi. Mã mới có hiệu lực trong 10 phút.',
+                      );
+                    } catch (e) {
+                      setError(errorText(e));
+                    } finally {
+                      setPending(false);
+                    }
+                  }}
+                >
+                  Gửi lại mã
+                </button>
+                <span> · </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCodeSent(false);
+                    setError('');
+                    setNotice('');
+                  }}
+                >
+                  Đổi email
+                </button>
+              </p>
+            )}
+            <p className="auth-switch">
+              <button
+                type="button"
+                onClick={() => {
+                  setForgot(false);
+                  setCodeSent(false);
+                  setCodeVerified(false);
+                  setResetCode('');
+                  setError('');
+                  setNotice('');
+                }}
+              >
+                Quay lại đăng nhập
+              </button>
+            </p>
           </>
         ) : (
           <>
             <p className="auth-switch">
               {register ? 'Đã có tài khoản?' : 'Bạn chưa có tài khoản?'}{' '}
-              <button type="button" onClick={() => { setRegister(!register); setError(''); setNotice(''); }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setRegister(!register);
+                  setError('');
+                  setNotice('');
+                }}
+              >
                 {register ? 'Đăng nhập' : 'Đăng ký ngay'}
               </button>
             </p>
-            {!register && <p className="auth-switch"><button type="button" onClick={() => { setResetEmail(email); setForgot(true); setError(''); setNotice(''); }}>Quên mật khẩu?</button></p>}
+            {!register && (
+              <p className="auth-switch">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetEmail(email);
+                    setForgot(true);
+                    setError('');
+                    setNotice('');
+                  }}
+                >
+                  Quên mật khẩu?
+                </button>
+              </p>
+            )}
           </>
         )}
       </section>
@@ -1329,12 +1611,18 @@ function LiveRoom({
   useEffect(() => setActiveImage(room.image), [room.image]);
   useEffect(() => {
     let active = true;
-    api.rooms.get(room.id).then((details) => {
-      if (active) setOwnerContact({ name: details.ownerName || '', phone: details.ownerPhone || '' });
-    }).catch(() => {
-      if (active) setOwnerContact({ name: '', phone: '' });
-    });
-    return () => { active = false; };
+    api.rooms
+      .get(room.id)
+      .then((details) => {
+        if (active)
+          setOwnerContact({ name: details.ownerName || '', phone: details.ownerPhone || '' });
+      })
+      .catch(() => {
+        if (active) setOwnerContact({ name: '', phone: '' });
+      });
+    return () => {
+      active = false;
+    };
   }, [room.id]);
   return (
     <Modal wide title={room.title} onClose={close}>
@@ -1381,7 +1669,16 @@ function LiveRoom({
           </strong>
         </span>
       </div>
-      {room.mapUrl && <a className="button button-outline map-directions-button" href={room.mapUrl} target="_blank" rel="noreferrer">Mở vị trí trên Google Maps</a>}
+      {room.mapUrl && (
+        <a
+          className="button button-outline map-directions-button"
+          href={room.mapUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Mở vị trí trên Google Maps
+        </a>
+      )}
       <div className="detail-section">
         <h3>Về căn phòng</h3>
         <p>{room.description}</p>

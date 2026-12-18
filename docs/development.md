@@ -52,9 +52,11 @@ Admin được khởi tạo riêng khi bật dữ liệu phát triển hoặc c�
 
 ## Chức năng đã kết nối backend
 
-**Người thuê:** đăng ký/đăng nhập; tìm phòng và lọc theo khu vực, giá, loại, diện tích, tiện ích; lưu/bỏ yêu thích; đặt lịch xem và hủy lịch; xem hợp đồng đang thuê và hóa đơn; tạo yêu cầu hỗ trợ; trò chuyện với trợ lý.
+**Người thuê:** đăng ký/đăng nhập; tìm phòng và lọc theo khu vực, giá, loại, diện tích, tiện ích; lưu/bỏ yêu thích; đặt lịch xem và hủy lịch; xem/ký hợp đồng điện tử và hóa đơn; tạo yêu cầu hỗ trợ; trò chuyện với trợ lý.
 
-**Chủ trọ:** đăng/sửa phòng; xem tổng quan; tra cứu người thuê theo email chính xác; tạo/kết thúc hợp đồng; tạo hóa đơn điện nước theo kỳ; xem lịch hẹn, xác nhận/hủy lịch và xử lý yêu cầu hỗ trợ; cấu hình tài khoản ngân hàng; xác nhận thu tiền thủ công; tra cứu thông tin qua trợ lý.
+**Chủ trọ:** đăng/sửa phòng; xem tổng quan; tra cứu người thuê theo email chính xác; tạo hợp đồng điện tử, ký/kết thúc hợp đồng; tạo hóa đơn điện nước theo kỳ; xem lịch hẹn, xác nhận/hủy lịch và xử lý yêu cầu hỗ trợ; cấu hình tài khoản ngân hàng; xác nhận thu tiền thủ công; tra cứu thông tin qua trợ lý.
+
+Hợp đồng mới chờ chủ trọ ký trước rồi người thuê ký. Mã SHA-256 gắn từng chữ ký với bản chụp điều khoản; người ký xác nhận bằng mật khẩu tài khoản. Khi đủ hai chữ ký, hợp đồng chuyển sang hiệu lực và mới được lập hóa đơn. Hợp đồng cũ được giữ nguyên và có thể tạo bản điện tử riêng để hai bên ký; hệ thống không giả lập chữ ký cho hồ sơ cũ. Bản PDF được in/lưu từ trình duyệt. Luồng này lưu xác nhận điện tử trong ứng dụng, chưa tích hợp nhà cung cấp chữ ký số.
 
 Backend kiểm tra quyền sở hữu ở máy chủ. Frontend không được tự đổi vai trò tài khoản đã đăng nhập. Phiên dùng cookie HttpOnly và CSRF token; mật khẩu được BCrypt hash. Email là duy nhất.
 

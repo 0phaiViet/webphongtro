@@ -114,7 +114,9 @@ export function LiveInvoice({
                 referrerPolicy="no-referrer"
               />
               {!owner && invoice.status === 'pending_review' && (
-                <div className="info-box">Bạn đã báo thanh toán. Hóa đơn đang chờ chủ trọ đối chiếu và duyệt.</div>
+                <div className="info-box">
+                  Bạn đã báo thanh toán. Hóa đơn đang chờ chủ trọ đối chiếu và duyệt.
+                </div>
               )}
               {!owner && (invoice.status === 'unpaid' || invoice.status === 'payment_rejected') && (
                 <button
@@ -135,7 +137,11 @@ export function LiveInvoice({
                     }
                   }}
                 >
-                  {pending ? 'Đang gửi...' : invoice.status === 'payment_rejected' ? 'Gửi lại xác nhận đã thanh toán' : 'Đã thanh toán'}
+                  {pending
+                    ? 'Đang gửi...'
+                    : invoice.status === 'payment_rejected'
+                      ? 'Gửi lại xác nhận đã thanh toán'
+                      : 'Đã thanh toán'}
                 </button>
               )}
               <p>
@@ -181,7 +187,11 @@ export function LiveInvoice({
                 />
               </label>
               <button disabled={pending} className="button button-primary">
-                {pending ? 'Đang lưu...' : invoice.status === 'pending_review' ? 'Duyệt thanh toán' : 'Xác nhận đã thu tiền'}
+                {pending
+                  ? 'Đang lưu...'
+                  : invoice.status === 'pending_review'
+                    ? 'Duyệt thanh toán'
+                    : 'Xác nhận đã thu tiền'}
               </button>
               {invoice.status === 'pending_review' && (
                 <button
@@ -190,7 +200,10 @@ export function LiveInvoice({
                   disabled={pending}
                   onClick={async (event) => {
                     const form = event.currentTarget.form;
-                    const note = String(new FormData(form || undefined).get('note') || 'Vui lòng kiểm tra lại giao dịch với chủ trọ.');
+                    const note = String(
+                      new FormData(form || undefined).get('note') ||
+                        'Vui lòng kiểm tra lại giao dịch với chủ trọ.',
+                    );
                     setPending(true);
                     setError('');
                     setFeedback('');
@@ -221,7 +234,11 @@ export function LiveInvoice({
           {error}
         </p>
       )}
-      {feedback && <p className="profile-saved" role="status">{feedback}</p>}
+      {feedback && (
+        <p className="profile-saved" role="status">
+          {feedback}
+        </p>
+      )}
     </Modal>
   );
 }
@@ -394,6 +411,7 @@ export function RentalEditor({
               electricityRate: Number(form.get('electricityRate')),
               waterRate: Number(form.get('waterRate')),
               service: Number(form.get('service')),
+              additionalTerms: String(form.get('additionalTerms') || ''),
             });
             await done();
             close();
@@ -482,6 +500,15 @@ export function RentalEditor({
             </label>
           ))}
         </div>
+        <label className="field">
+          Thỏa thuận bổ sung trong hợp đồng
+          <textarea
+            name="additionalTerms"
+            rows={4}
+            maxLength={4000}
+            placeholder="Nhập các thỏa thuận riêng hai bên đã thống nhất. Nội dung này sẽ được lưu cố định trong bản hợp đồng."
+          />
+        </label>
         {error && (
           <p className="form-error" role="alert">
             {error}

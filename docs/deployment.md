@@ -37,13 +37,15 @@ Migration V10 thêm thông báo trong ứng dụng. Thông báo được tạo k
 
 Migration V11 bổ sung trạng thái xác nhận thanh toán: người thuê báo đã chuyển khoản, chủ trọ duyệt hoặc từ chối yêu cầu. Nếu Flyway đang tắt trên Render, chạy [database/tidb-v11-invoice-payment-confirmation.sql](../database/tidb-v11-invoice-payment-confirmation.sql) trong TiDB trước khi deploy backend.
 
+Migration V12 thêm hợp đồng thuê điện tử và lịch sử ký. Nếu Flyway đang tắt trên Render, chạy [database/tidb-v12-electronic-rental-contracts.sql](../database/tidb-v12-electronic-rental-contracts.sql) trong TiDB trước khi deploy backend. Hợp đồng mới chờ chủ trọ ký trước rồi người thuê ký; phòng chỉ được đưa vào trạng thái thuê và cho lập hóa đơn sau khi cả hai ký. Hợp đồng thuê cũ được đánh dấu là cũ, không tạo chữ ký giả; chủ trọ có thể tạo bản điện tử cho hợp đồng đang hiệu lực. Người dùng có thể in hoặc lưu PDF từ trình duyệt.
+
 Để giữ Flyway hoạt động bình thường:
 
 1. Deploy API lần đầu với `BOOTSTRAP_ADMIN=false`; chờ Flyway tạo bảng thành công trên TiDB.
 2. Mở SQL Editor của TiDB Cloud, chọn database `trovui`, rồi mở/chạy file SQL trên. Nếu backend có bật tải ảnh, chạy thêm file V6 ở phần trên.
 3. Nếu muốn admin production riêng, đặt `ADMIN_EMAIL` thành email khác `admin@trovui.local`, nhập `ADMIN_PASSWORD` mạnh, bật `BOOTSTRAP_ADMIN=true` và redeploy API một lần. Tắt lại `BOOTSTRAP_ADMIN=false` sau khi đăng nhập.
 
-Nếu chạy schema đầy đủ từ `tidb-cloud-setup.sql` trước lần khởi động Flyway đầu tiên, baseline version phải khớp schema cuối file (hiện tại là `11`). Nếu database đã được baseline trước đó ở phiên bản cũ, giữ nguyên lịch sử hiện tại và để Flyway áp dụng migration mới; không baseline lại. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
+Nếu chạy schema đầy đủ từ `tidb-cloud-setup.sql` trước lần khởi động Flyway đầu tiên, baseline version phải khớp schema cuối file (hiện tại là `12`). Nếu database đã được baseline trước đó ở phiên bản cũ, giữ nguyên lịch sử hiện tại và để Flyway áp dụng migration mới; không baseline lại. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
 
 Dữ liệu đăng nhập demo dùng cùng mật khẩu `TroVui!2026Local` cho tất cả tài khoản, chỉ dùng để thử nghiệm và cần xóa/đổi trước khi đưa dữ liệu thật lên. TiDB tắt kiểm tra `CHECK` constraints mặc định; có thể bật ở cấp cluster nếu muốn database cũng thực thi các điều kiện này. [TiDB CHECK constraints](https://docs.pingcap.com/tidbcloud/constraints/)
 
