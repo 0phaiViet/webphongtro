@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { Brand, EmptyState, Modal, StatusBadge } from '../../shared/components/ui';
+import { NotificationBell } from '../../shared/components/NotificationBell';
 import { money } from '../../shared/lib/utils';
 import { api } from '../../services/api';
 import type { AdminRoom, AdminRoomDetail, ReviewStats, User } from '../../services/api';
@@ -228,6 +229,12 @@ export default function AdminApp({
             >
               <RefreshCw size={18} />
             </button>
+            <NotificationBell
+              onNavigate={(targetPage) => {
+                if (targetPage === 'rooms') choose('pending');
+                else setView('overview');
+              }}
+            />
           </div>
         </header>
         <main className="main-content">

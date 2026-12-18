@@ -10,6 +10,8 @@ Database MySQL thực tế `trovui` được khởi tạo bằng `scripts/Initia
 - Kiểm duyệt tin: [V2__listing_moderation.sql](../backend/src/main/resources/db/migration/V2__listing_moderation.sql), thêm `review_status`, `submission_version` và bảng `room_reviews`.
 - Trang cá nhân: `V3__user_profiles.sql` thêm ngày sinh, giới tính và quê quán vào tài khoản `users`; họ tên, email và số điện thoại dùng các cột sẵn có.
 - Flyway tự chạy migration khi backend khởi động. Chỉnh schema bằng migration V2, V3 mới; không sửa V1 sau khi đã áp dụng.
+- Thông báo trong app: [V10__notifications.sql](../backend/src/main/resources/db/migration/V10__notifications.sql) tạo hộp thư riêng cho từng người dùng; nếu Render chưa tự chạy migration thì dùng [tidb-v10-notifications.sql](../database/tidb-v10-notifications.sql) trong TiDB SQL Editor.
+- Xác nhận thanh toán hóa đơn: [V11__invoice_payment_confirmation.sql](../backend/src/main/resources/db/migration/V11__invoice_payment_confirmation.sql) thêm trạng thái chờ chủ trọ duyệt; có file SQL thủ công [tidb-v11-invoice-payment-confirmation.sql](../database/tidb-v11-invoice-payment-confirmation.sql).
 - Dữ liệu nghiệp vụ phát triển ban đầu: 4 tài khoản, 9 phòng, 2 hợp đồng, 3 hóa đơn. Chỉ seed khi `SEED_DEMO=true`, có `DEMO_PASSWORD` và database chưa có tài khoản. Admin được seed riêng, không đặt lại dữ liệu đang dùng.
 
 ```mermaid

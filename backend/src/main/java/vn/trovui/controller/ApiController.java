@@ -191,6 +191,20 @@ public class ApiController {
     return invoices.paid(id, input.note(), db.actor(auth));
   }
 
+  @PostMapping("/invoices/{id}/payment-confirmation")
+  Object paymentConfirmation(@PathVariable String id, Authentication auth) {
+    return invoices.submitPaymentConfirmation(id, db.actor(auth));
+  }
+
+  @PostMapping("/invoices/{id}/payment-confirmation/reject")
+  Object rejectPaymentConfirmation(
+    @PathVariable String id,
+    @Valid @RequestBody Requests.PaymentInput input,
+    Authentication auth
+  ) {
+    return invoices.rejectPaymentConfirmation(id, input.note(), db.actor(auth));
+  }
+
   @GetMapping("/invoices/{id}/payment")
   Object payment(@PathVariable String id, Authentication auth) {
     return invoices.payment(id, db.actor(auth));
@@ -272,7 +286,7 @@ public class ApiController {
       .sum();
     long unpaid = bills
       .stream()
-      .filter(x -> month.equals(x.get("month")) && "unpaid".equals(x.get("status")))
+      .filter(x -> month.equals(x.get("month")) && !"paid".equals(x.get("status")))
       .mapToLong(x -> number(x, "total"))
       .sum();
     return Map.of("roomCount", managed.size(), "month", month, "paid", paid, "unpaid", unpaid);

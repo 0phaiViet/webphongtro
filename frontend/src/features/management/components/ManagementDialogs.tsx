@@ -22,6 +22,7 @@ export function LiveInvoice({
 }) {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
   const [pending, setPending] = useState(false);
   useEffect(() => {
     let active = true;
@@ -112,6 +113,31 @@ export function LiveInvoice({
                 alt="Mã QR chuyển khoản ngân hàng"
                 referrerPolicy="no-referrer"
               />
+              {!owner && invoice.status === 'pending_review' && (
+                <div className="info-box">Bạn đã báo thanh toán. Hóa đơn đang chờ chủ trọ đối chiếu và duyệt.</div>
+              )}
+              {!owner && (invoice.status === 'unpaid' || invoice.status === 'payment_rejected') && (
+                <button
+                  className="button button-primary payment-confirm-button"
+                  disabled={pending}
+                  onClick={async () => {
+                    setPending(true);
+                    setError('');
+                    setFeedback('');
+                    try {
+                      await api.invoices.submitPaymentConfirmation(invoice.id);
+                      await refresh();
+                      setFeedback('Đã gửi xác nhận cho chủ trọ. Hóa đơn đang chờ duyệt.');
+                    } catch (error) {
+                      setError(errorText(error));
+                    } finally {
+                      setPending(false);
+                    }
+                  }}
+                >
+                  {pending ? 'Đang gửi...' : invoice.status === 'payment_rejected' ? 'Gửi lại xác nhận đã thanh toán' : 'Đã thanh toán'}
+                </button>
+              )}
               <p>
                 {payment.accountName} · {payment.bankAccount}
               </p>
@@ -155,8 +181,33 @@ export function LiveInvoice({
                 />
               </label>
               <button disabled={pending} className="button button-primary">
-                {pending ? 'Đang lưu...' : 'Xác nhận đã thu tiền'}
+                {pending ? 'Đang lưu...' : invoice.status === 'pending_review' ? 'Duyệt thanh toán' : 'Xác nhận đã thu tiền'}
               </button>
+              {invoice.status === 'pending_review' && (
+                <button
+                  type="button"
+                  className="button button-outline"
+                  disabled={pending}
+                  onClick={async (event) => {
+                    const form = event.currentTarget.form;
+                    const note = String(new FormData(form || undefined).get('note') || 'Vui lòng kiểm tra lại giao dịch với chủ trọ.');
+                    setPending(true);
+                    setError('');
+                    setFeedback('');
+                    try {
+                      await api.invoices.rejectPaymentConfirmation(invoice.id, note);
+                      await refresh();
+                      setFeedback('Đã từ chối xác nhận và thông báo cho người thuê.');
+                    } catch (error) {
+                      setError(errorText(error));
+                    } finally {
+                      setPending(false);
+                    }
+                  }}
+                >
+                  Từ chối xác nhận
+                </button>
+              )}
               <p className="subtle">
                 Chỉ xác nhận sau khi đã kiểm tra giao dịch thực tế. Hệ thống lưu người xác nhận và
                 thời điểm thu.
@@ -170,6 +221,7 @@ export function LiveInvoice({
           {error}
         </p>
       )}
+      {feedback && <p className="profile-saved" role="status">{feedback}</p>}
     </Modal>
   );
 }
