@@ -8,9 +8,11 @@ import vn.trovui.common.Database;
 public class NotificationService {
 
   private final Database db;
+  private final ExpoPushService push;
 
-  NotificationService(Database db) {
+  NotificationService(Database db, ExpoPushService push) {
     this.db = db;
+    this.push = push;
   }
 
   public void user(long recipientId, String category, String title, String message, String targetPage) {
@@ -22,6 +24,7 @@ public class NotificationService {
       message,
       targetPage
     );
+    push.send(recipientId, category, title, message, targetPage);
   }
 
   public void role(String role, String category, String title, String message, String targetPage) {

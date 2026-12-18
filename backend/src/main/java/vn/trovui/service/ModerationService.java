@@ -45,7 +45,17 @@ public class ModerationService {
         .mapToLong(v -> ((Number) v).longValue())
         .sum()
     );
+    counts.put("totalUsers", count("SELECT COUNT(*) FROM users"));
+    counts.put("disabledUsers", count("SELECT COUNT(*) FROM users WHERE account_status='disabled'"));
+    counts.put("activeRentals", count("SELECT COUNT(*) FROM rentals WHERE status='active'"));
+    counts.put("pendingPayments", count("SELECT COUNT(*) FROM invoices WHERE payment_status='pending'"));
+    counts.put("openSupportTickets", count("SELECT COUNT(*) FROM support_tickets WHERE status<>'resolved'"));
+    counts.put("pendingAppointments", count("SELECT COUNT(*) FROM appointments WHERE status='pending'"));
     return counts;
+  }
+
+  private long count(String sql) {
+    return Objects.requireNonNull(db.jdbc.queryForObject(sql, Long.class));
   }
 
   public Map<String, Object> list(Actor actor, String status, String query, int page, int size) {

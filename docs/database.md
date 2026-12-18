@@ -15,6 +15,7 @@ Database MySQL thực tế `trovui` được khởi tạo bằng `scripts/Initia
 - Hợp đồng thuê điện tử: [V12__electronic_rental_contracts.sql](../backend/src/main/resources/db/migration/V12__electronic_rental_contracts.sql) lưu bản chụp điều khoản, hash SHA-256 và lịch sử chữ ký; nếu Render tắt Flyway, chạy [tidb-v12-electronic-rental-contracts.sql](../database/tidb-v12-electronic-rental-contracts.sql) trên TiDB.
 - Lịch xem phòng: [V13__appointment_completion.sql](../backend/src/main/resources/db/migration/V13__appointment_completion.sql) lưu thời điểm hoàn thành; dùng [tidb-v13-appointment-completion.sql](../database/tidb-v13-appointment-completion.sql) nếu Flyway tắt.
 - Yêu cầu hỗ trợ: [V14__support_ticket_confirmation.sql](../backend/src/main/resources/db/migration/V14__support_ticket_confirmation.sql) lưu thời điểm chủ trọ xác nhận tiếp nhận yêu cầu; dùng [tidb-v14-support-ticket-confirmation.sql](../database/tidb-v14-support-ticket-confirmation.sql) nếu Flyway tắt.
+- Đăng nhập ứng dụng mobile: [V15__mobile_access_tokens.sql](../backend/src/main/resources/db/migration/V15__mobile_access_tokens.sql) lưu hash token có hạn dùng và hỗ trợ thu hồi; dùng [tidb-v15-mobile-access-tokens.sql](../database/tidb-v15-mobile-access-tokens.sql) nếu Flyway tắt.
 - Dữ liệu nghiệp vụ phát triển ban đầu: 4 tài khoản, 9 phòng, 2 hợp đồng, 3 hóa đơn. Chỉ seed khi `SEED_DEMO=true`, có `DEMO_PASSWORD` và database chưa có tài khoản. Admin được seed riêng, không đặt lại dữ liệu đang dùng.
 
 ```mermaid
@@ -49,3 +50,8 @@ Ràng buộc chính:
 Kiểm thử Java hiện dùng MySQL thật và rollback các thay đổi dữ liệu sau mỗi test; cần dữ liệu phát triển để chạy bộ test tích hợp đi kèm. Không trỏ bộ test vào database production.
 
 Mở bằng MySQL Workbench/HeidiSQL: tạo kết nối TCP tới cổng 3307, user `trovui_app`, lấy mật khẩu từ `DB_PASSWORD` trong `.local/app.env`. Không dùng tài khoản root cho backend.
+
+
+## V16: push notifications and admin accounts
+
+V16__push_notifications_and_admin_tools.sql adds users.account_status, the push_tokens device registry, and admin_action_logs. Flyway applies it automatically. On TiDB with Flyway disabled, execute tidb-v16-push-and-admin-tools.sql once before deploying the API.

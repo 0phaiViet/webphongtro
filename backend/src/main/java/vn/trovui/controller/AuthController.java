@@ -17,6 +17,7 @@ import vn.trovui.common.ApiException;
 import vn.trovui.common.Database;
 import vn.trovui.dto.Requests;
 import vn.trovui.service.PasswordService;
+import vn.trovui.service.MobileTokenService;
 
 @RestController
 @RequestMapping("/api")
@@ -27,6 +28,7 @@ public class AuthController {
   private final AuthenticationManager manager;
   private final SecurityContextRepository contexts;
   private final PasswordService passwords;
+  private final MobileTokenService mobileTokens;
   private final Map<String, Attempt> attempts = new ConcurrentHashMap<>();
 
   private record Attempt(Instant start, int count) {}
@@ -36,13 +38,15 @@ public class AuthController {
     PasswordEncoder encoder,
     AuthenticationManager manager,
     SecurityContextRepository contexts,
-    PasswordService passwords
+    PasswordService passwords,
+    MobileTokenService mobileTokens
   ) {
     this.db = db;
     this.encoder = encoder;
     this.manager = manager;
     this.contexts = contexts;
     this.passwords = passwords;
+    this.mobileTokens = mobileTokens;
   }
 
   @GetMapping("/health")
@@ -153,6 +157,28 @@ public class AuthController {
     SecurityContextHolder.setContext(context);
     contexts.saveContext(context, req, res);
     return db.actor(auth);
+  }
+
+  @PostMapping("/auth/mobile/login")
+  Object mobileLogin(@Valid @RequestBody Requests.Login input, HttpServletRequest req) {
+    limit("mobile-login:" + req.getRemoteAddr(), 10);
+    Authentication auth = manager.authenticate(
+      UsernamePasswordAuthenticationToken.unauthenticated(
+        input.email().toLowerCase(Locale.ROOT).trim(),
+        input.password()
+      )
+    );
+    var token = mobileTokens.issue(auth);
+    return Map.of("accessToken", token.accessToken(), "expiresAt", token.expiresAt(), "user", db.actor(auth));
+  }
+
+  @PostMapping("/auth/mobile/logout")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void mobileLogout(HttpServletRequest req) {
+    String header = req.getHeader("Authorization");
+    if (header != null && header.regionMatches(true, 0, "Bearer ", 0, 7)) {
+      mobileTokens.revoke(header.substring(7).trim());
+    }
   }
 
   private void limit(String ip) {

@@ -1,11 +1,11 @@
--- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V14) và bộ dữ liệu demo local.
+-- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V16) và bộ dữ liệu demo local.
 -- Database đích: trovui. File có thể chạy lại; DDL dùng IF NOT EXISTS,
 -- dữ liệu mẫu dùng INSERT IGNORE/NOT EXISTS để tránh nhân đôi.
 --
 -- Cách khuyến nghị khi deploy: khởi động API một lần để Flyway tạo schema,
 -- sau đó chạy file này để nạp dữ liệu demo. Nếu chạy file trên DB trống TRƯỚC
 -- Flyway đầu tiên, đặt tạm SPRING_FLYWAY_BASELINE_ON_MIGRATE=true và
--- SPRING_FLYWAY_BASELINE_VERSION=9 trên API; tắt baseline-on-migrate sau khi
+-- SPRING_FLYWAY_BASELINE_VERSION=16 trên API; tắt baseline-on-migrate sau khi
 -- API khởi động thành công.
 --
 -- Tài khoản demo (cả 5 tài khoản): TroVui!2026Local
@@ -27,8 +27,10 @@ CREATE TABLE IF NOT EXISTS users (
   birth_date DATE NULL,
   gender VARCHAR(20) NULL,
   hometown VARCHAR(120) NOT NULL DEFAULT '',
+  account_status VARCHAR(16) NOT NULL DEFAULT 'active',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT chk_users_role CHECK (role IN ('tenant','landlord','admin'))
+  CONSTRAINT chk_users_role CHECK (role IN ('tenant','landlord','admin')),
+  CONSTRAINT chk_user_account_status CHECK (account_status IN ('active','disabled'))
 );
 
 CREATE TABLE IF NOT EXISTS rooms (
@@ -246,6 +248,18 @@ CREATE TABLE IF NOT EXISTS rental_contract_signatures (
   INDEX idx_contract_signature_history (rental_id,signed_at)
 );
 
+CREATE TABLE IF NOT EXISTS mobile_access_tokens (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  expires_at TIMESTAMP NOT NULL,
+  revoked_at TIMESTAMP NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_mobile_access_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_mobile_access_tokens_user_expiry(user_id, expires_at),
+  INDEX idx_mobile_access_tokens_expiry(expires_at)
+);
+
 CREATE TABLE IF NOT EXISTS notifications (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   recipient_id BIGINT NOT NULL,
@@ -349,4 +363,28 @@ UNION ALL SELECT 'invoices', COUNT(*) FROM invoices
 UNION ALL SELECT 'room_reviews', COUNT(*) FROM room_reviews
 UNION ALL SELECT 'rental_contracts', COUNT(*) FROM rental_contracts
 UNION ALL SELECT 'rental_contract_signatures', COUNT(*) FROM rental_contract_signatures
-UNION ALL SELECT 'notifications', COUNT(*) FROM notifications;
+UNION ALL SELECT 'notifications', COUNT(*) FROM notifications
+UNION ALL SELECT 'mobile_access_tokens', COUNT(*) FROM mobile_access_tokens;
+
+CREATE TABLE IF NOT EXISTS push_tokens (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  expo_push_token VARCHAR(255) NOT NULL UNIQUE,
+  platform VARCHAR(16) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_push_token_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_push_token_user(user_id)
+);
+
+CREATE TABLE IF NOT EXISTS admin_action_logs (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  actor_id BIGINT NOT NULL,
+  target_user_id BIGINT NOT NULL,
+  action VARCHAR(32) NOT NULL,
+  reason VARCHAR(500) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_admin_action_actor FOREIGN KEY (actor_id) REFERENCES users(id),
+  CONSTRAINT fk_admin_action_target FOREIGN KEY (target_user_id) REFERENCES users(id),
+  INDEX idx_admin_action_target(target_user_id, id)
+);

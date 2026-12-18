@@ -3,6 +3,7 @@ package vn.trovui.common;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.security.core.Authentication;
@@ -42,7 +43,10 @@ public class Database {
       org.springframework.http.HttpStatus.UNAUTHORIZED,
       "Vui lòng đăng nhập."
     );
-    var user = one("SELECT id,role,name,email FROM users WHERE email=?", auth.getName());
+    var user = one("SELECT id,role,name,email,account_status AS accountStatus FROM users WHERE email=?", auth.getName());
+    if (!"active".equals(string(user, "accountStatus"))) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, "Tài khoản đã bị tạm khóa.");
+    }
     return new Actor(
       number(user, "id"),
       string(user, "role"),

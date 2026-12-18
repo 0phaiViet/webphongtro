@@ -74,6 +74,16 @@ public final class Requests {
     @NotNull @Positive Integer version
   ) {}
 
+  public record PushTokenInput(
+    @NotBlank @Pattern(regexp = "Expo(nent)?PushToken\\[[A-Za-z0-9_+-]+\\]") String token,
+    @NotBlank @Pattern(regexp = "android|ios") String platform
+  ) {}
+
+  public record AdminUserStatusInput(
+    @NotBlank @Pattern(regexp = "active|disabled") String status,
+    @NotBlank @Size(max = 500) String reason
+  ) {}
+
   public record RentalInput(
     @Positive long roomId,
     @Positive long tenantId,
