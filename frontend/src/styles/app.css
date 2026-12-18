@@ -163,6 +163,12 @@
   margin: 15px 0 10px;
   font-size: 21px;
 }
+.rental-facts a {
+  color: #315d3e;
+  font-weight: 650;
+  text-decoration: none;
+}
+.rental-facts a:hover { text-decoration: underline; }
 .live-ticket {
   display: flex;
   align-items: flex-start;

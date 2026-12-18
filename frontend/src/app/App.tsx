@@ -589,16 +589,24 @@ export default function App() {
                           </strong>
                         </span>
                         <span>
-                          Chủ trọ<strong>{r.owner}</strong>
+                          Dịch vụ<strong>{money(r.service)} / tháng</strong>
+                        </span>
+                        <span>
+                          Chủ trọ
+                          <strong>{r.owner}</strong>
+                          <strong>
+                            {r.ownerPhone ? (
+                              <a href={`tel:${r.ownerPhone}`}>SĐT: {r.ownerPhone}</a>
+                            ) : (
+                              'Chưa cung cấp số điện thoại'
+                            )}
+                          </strong>
                         </span>
                         <span>
                           Điện / nước
                           <strong>
                             {money(r.electricityRate)} / kWh · {money(r.waterRate)} / m³
                           </strong>
-                        </span>
-                        <span>
-                          Dịch vụ<strong>{money(r.service)} / tháng</strong>
                         </span>
                       </div>
                     </div>
@@ -1317,7 +1325,17 @@ function LiveRoom({
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [activeImage, setActiveImage] = useState(room.image);
+  const [ownerContact, setOwnerContact] = useState<{ name: string; phone: string } | null>(null);
   useEffect(() => setActiveImage(room.image), [room.image]);
+  useEffect(() => {
+    let active = true;
+    api.rooms.get(room.id).then((details) => {
+      if (active) setOwnerContact({ name: details.ownerName || '', phone: details.ownerPhone || '' });
+    }).catch(() => {
+      if (active) setOwnerContact({ name: '', phone: '' });
+    });
+    return () => { active = false; };
+  }, [room.id]);
   return (
     <Modal wide title={room.title} onClose={close}>
       <img className="detail-hero-image" src={activeImage} alt={room.title} />
@@ -1348,6 +1366,21 @@ function LiveRoom({
       <p className="subtle">
         {room.address}, {room.district}
       </p>
+      <div className="rental-facts room-owner-facts" aria-label="Thông tin chủ trọ">
+        <span>
+          Chủ trọ
+          <strong>{ownerContact?.name || 'Chủ trọ'}</strong>
+          <strong>
+            {!ownerContact ? (
+              'Đang tải thông tin liên hệ...'
+            ) : ownerContact.phone ? (
+              <a href={`tel:${ownerContact.phone}`}>SĐT: {ownerContact.phone}</a>
+            ) : (
+              'Chưa cung cấp số điện thoại'
+            )}
+          </strong>
+        </span>
+      </div>
       {room.mapUrl && <a className="button button-outline map-directions-button" href={room.mapUrl} target="_blank" rel="noreferrer">Mở vị trí trên Google Maps</a>}
       <div className="detail-section">
         <h3>Về căn phòng</h3>

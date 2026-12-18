@@ -67,6 +67,7 @@ export interface Rental {
   tenant: string;
   tenantEmail: string;
   owner: string;
+  ownerPhone: string;
   address: string;
   district: string;
   mapUrl?: string;
@@ -200,6 +201,7 @@ export const api = {
   },
   rooms: {
     list: () => request<Room[]>('/rooms'),
+    get: (id: number) => request<Room>(`/rooms/${id}`),
     mine: () => request<Room[]>('/rooms/mine'),
     create: (room: Omit<Room, 'id'>) => request<Room>(`/rooms?thumbnailIndex=${room.thumbnailIndex || 0}`, { method: 'POST', body: roomForm(room as Room) }),
     update: (id: number, room: Omit<Room, 'id'>) =>
