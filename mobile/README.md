@@ -14,7 +14,7 @@ Open the QR code in Expo Go on Android. Room discovery works without an account.
 
 ## API URL
 
-The app defaults to `https://trovuiii.vercel.app/api`. To use another backend, copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_API_URL`. Expo embeds `EXPO_PUBLIC_` values into the client bundle, so only use public configuration values there.
+The app defaults to `https://trovuiii.vercel.app/api`. For local development, copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_API_URL` to your development API. EAS development, preview, and production builds explicitly use the public Vercel API URL; local `.env.*` files are excluded from EAS uploads. Expo embeds `EXPO_PUBLIC_` values into the client bundle, so only use public configuration values there.
 
 Room discovery is in `src/app/index.tsx`; room details are in `src/app/room/[id].tsx`; sign in is in `src/app/login.tsx`. `expo-secure-store` encrypts its Android values with Android Keystore and is available in Expo Go.
 
