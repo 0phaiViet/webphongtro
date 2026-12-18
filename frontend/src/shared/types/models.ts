@@ -49,7 +49,7 @@ export interface Invoice {
   waterCurrent: number;
   waterRate: number;
   service: number;
-  status: 'paid' | 'unpaid';
+  status: 'paid' | 'unpaid' | 'pending_review' | 'payment_rejected';
 }
 
 export interface ChatMessage {

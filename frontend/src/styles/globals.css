@@ -507,6 +507,23 @@ main:focus {
   background: #cb986a;
   border: 1px solid white;
 }
+.notification-count {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: #fff;
+  background: #b94f43;
+  border: 2px solid #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
 .topbar-divider {
   height: 23px;
   width: 1px;
@@ -525,8 +542,8 @@ main:focus {
 .notification-popover {
   position: absolute;
   top: 44px;
-  right: -40px;
-  width: 340px;
+  right: 0;
+  width: 390px;
   max-width: calc(100vw - 30px);
   background: white;
   border: 1px solid var(--border);
@@ -536,50 +553,106 @@ main:focus {
   overflow: hidden;
 }
 .popover-heading {
-  padding: 17px 18px;
+  padding: 16px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
 }
 .popover-heading h3 {
-  font-size: 13px;
+  font-size: 16px;
+  margin-bottom: 4px;
 }
-.popover-heading button {
+.popover-heading small {
+  color: #84907d;
+  font-size: 12px;
+}
+.notification-read-all {
   color: var(--green);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 8px;
+  border-radius: 7px;
 }
+.notification-read-all:hover {
+  background: #eff3e9;
+}
+.notification-list { max-height: min(65vh, 480px); overflow-y: auto; }
 .notification-item {
   display: flex;
   gap: 11px;
-  padding: 18px;
+  padding: 14px 16px;
   text-align: left;
   width: 100%;
-  align-items: center;
+  align-items: flex-start;
+  border-bottom: 1px solid #f0f2ed;
 }
 .notification-item:hover {
   background: #f8faf5;
 }
+.notification-item.is-unread { background: #f6faf3; }
+.notification-item.is-read { opacity: .78; }
+.notification-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  color: #477650;
+  background: #eaf2e6;
+  border-radius: 10px;
+}
+.notification-invoice,
+.notification-payment { color: #8a6b2f; background: #f6f0df; }
+.notification-support { color: #426b85; background: #e7f0f5; }
+.notification-moderation { color: #77528a; background: #f1eaf5; }
+.notification-copy { min-width: 0; flex: 1; }
 .notification-item strong,
-.notification-item small {
+.notification-item small,
+.notification-copy > span {
   display: block;
 }
 .notification-item strong {
-  font-size: 11px;
-  font-weight: 500;
-  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  margin: 1px 0 4px;
+}
+.notification-copy > span {
+  color: #56604f;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 .notification-item small {
-  font-size: 10px;
+  font-size: 11px;
   color: #8d9786;
+  margin-top: 6px;
+}
+.notification-unread-dot { color: #4c8c50; flex: 0 0 auto; margin-top: 5px; }
+.notification-empty {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #788372;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .notification-popover {
+    left: auto;
+    right: 0;
+    width: min(390px, calc(100vw - 24px));
+  }
 }
 .popover-footer {
   font-size: 9px;
   color: #9aa191;
   background: #f8faf6;
   padding: 11px 18px;
-}
-.notification-empty {
-  padding: 25px;
 }
 .main-content {
   width: 100%;
@@ -1575,9 +1648,14 @@ main:focus {
   color: #6f8eaa;
 }
 .status-maintenance,
-.status-unpaid {
+.status-unpaid,
+.status-payment_rejected {
   background: #fcf2e3;
   color: #b09a62;
+}
+.status-pending_review {
+  background: #eef0fb;
+  color: #6569a7;
 }
 .subtle {
   color: #94a087;

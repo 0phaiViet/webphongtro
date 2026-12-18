@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Brand, EmptyState, Modal, StatusBadge } from '../shared/components/ui';
+import { NotificationBell } from '../shared/components/NotificationBell';
 import { RoomEditor } from '../features/rooms/components/RoomEditor';
 import Discover from '../features/rooms/pages/DiscoverPage';
 import { money, monthLabel } from '../shared/lib/utils';
@@ -214,7 +215,7 @@ export default function App() {
   const currentInvoices = invoices.filter((i) => i.month === currentMonth);
   const paid = currentInvoices.filter((i) => i.status === 'paid').reduce((s, i) => s + i.total, 0);
   const unpaid = currentInvoices
-    .filter((i) => i.status === 'unpaid')
+    .filter((i) => i.status !== 'paid')
     .reduce((s, i) => s + i.total, 0);
   return (
     <div className="app-shell live-app">
@@ -304,6 +305,14 @@ export default function App() {
               {page === 'profile' ? 'Trang cá nhân' : nav.find((n) => n.page === page)?.label}
             </span>
           </div>
+          <div className="topbar-right">
+            <NotificationBell
+              onNavigate={(targetPage) => {
+                if (targetPage === 'profile' || nav.some((item) => item.page === targetPage))
+                  navigate(targetPage as Page);
+              }}
+            />
+          </div>
         </header>
         <main className="main-content">
           <div aria-live="polite">
@@ -384,7 +393,7 @@ export default function App() {
                   </button>
                 </div>
                 <Bills
-                  invoices={invoices.filter((i) => i.status === 'unpaid')}
+                  invoices={invoices.filter((i) => i.status !== 'paid')}
                   onOpen={(i) => setInvoiceId(i.id)}
                 />
               </section>

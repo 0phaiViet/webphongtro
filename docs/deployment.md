@@ -15,15 +15,15 @@ DB_USERNAME=<prefix>.<sql-user>
 DB_PASSWORD=<password>
 ```
 
-TiDB Cloud Starter/Essential bắt buộc TLS; Java tin cậy CA hệ thống nên không cần tải CA riêng trên image Debian. Lần đầu backend chạy, Flyway áp dụng các migration `V1`–`V9` để tạo schema. Migrations dùng MySQL tương thích, gồm generated column, foreign keys, temporary table và `ROW_NUMBER()`; nếu cluster báo lỗi migration, dừng deploy và giữ nguyên log để xử lý trước khi retry.
+TiDB Cloud Starter/Essential bắt buộc TLS; Java tin cậy CA hệ thống nên không cần tải CA riêng trên image Debian. Flyway tự áp dụng migration mới khi backend khởi động. Migration `V10` tạo bảng thông báo. Nếu Flyway trên dịch vụ Render đã bị tắt, chạy [database/tidb-v10-notifications.sql](../database/tidb-v10-notifications.sql) một lần trong TiDB SQL Editor trước khi deploy API.
 
 ### Nạp dữ liệu mẫu local
 
-File [database/tidb-cloud-setup.sql](../database/tidb-cloud-setup.sql) chứa schema hiện tại và dữ liệu demo local: tài khoản, phòng, tiện ích, hợp đồng thuê, hóa đơn và các kết quả duyệt tự động. Các bảng lịch xem, yêu thích, hỗ trợ, chatbot và thanh toán ban đầu để trống như local.
+File [database/tidb-cloud-setup.sql](../database/tidb-cloud-setup.sql) chứa schema hiện tại và dữ liệu demo local: tài khoản, phòng, tiện ích, hợp đồng thuê, hóa đơn và các kết quả duyệt tự động. Các bảng lịch xem, yêu thích, hỗ trợ, chatbot, thanh toán và thông báo ban đầu để trống như local.
 
 ### Cập nhật schema cho ảnh phòng
 
-Ảnh tải lên được tối ưu thành JPEG và lưu trong TiDB, không lưu trên ổ đĩa Render. Trước khi deploy phiên bản có chức năng này, chạy [database/tidb-v6-room-images.sql](../database/tidb-v6-room-images.sql) một lần trong SQL Editor của TiDB Cloud. Bản deploy của dự án đang tắt Flyway trên Render nên API không tự chạy migration V6. Bảng này không xóa hoặc thay đổi dữ liệu phòng hiện tại; phòng cũ sẽ dùng ảnh hiện có cho đến khi chủ trọ chỉnh sửa và thêm bộ ảnh mới.
+Ảnh tải lên được tối ưu thành JPEG và lưu trong TiDB, không lưu trên ổ đĩa Render. Với database đã triển khai trước V6, cần áp dụng [database/tidb-v6-room-images.sql](../database/tidb-v6-room-images.sql) nếu migration này chưa có trong lịch sử Flyway.
 
 ### Cập nhật schema và email đặt lại mật khẩu
 
@@ -33,13 +33,17 @@ Trước khi deploy tính năng quên mật khẩu, chạy [database/tidb-v7-pas
 
 Migration V9 mở rộng độ dài khu vực và thêm liên kết Google Maps cho phòng. Trên TiDB database đã tồn tại, chạy [database/tidb-v9-room-google-maps.sql](../database/tidb-v9-room-google-maps.sql) một lần trước khi deploy API. Chủ trọ nhập khu vực tự do cho địa chỉ toàn quốc và có thể dán liên kết chia sẻ vị trí Google Maps; người thuê mở liên kết từ trang chi tiết phòng hoặc phòng đang thuê.
 
+Migration V10 thêm thông báo trong ứng dụng. Thông báo được tạo khi có lịch xem mới hoặc đổi trạng thái, hợp đồng được tạo/kết thúc, hóa đơn mới cần thanh toán, thanh toán được xác nhận, yêu cầu hỗ trợ mới/đã xử lý, và tin phòng cần quản trị viên xem lại. Người dùng có thể mở chuông trên thanh đầu trang, xem số chưa đọc, đánh dấu đã đọc và đi tới mục liên quan. API hiện bật Flyway theo cấu hình mặc định; nếu Render có biến `SPRING_FLYWAY_ENABLED=false`, chạy [database/tidb-v10-notifications.sql](../database/tidb-v10-notifications.sql) trong TiDB trước khi cập nhật API.
+
+Migration V11 bổ sung trạng thái xác nhận thanh toán: người thuê báo đã chuyển khoản, chủ trọ duyệt hoặc từ chối yêu cầu. Nếu Flyway đang tắt trên Render, chạy [database/tidb-v11-invoice-payment-confirmation.sql](../database/tidb-v11-invoice-payment-confirmation.sql) trong TiDB trước khi deploy backend.
+
 Để giữ Flyway hoạt động bình thường:
 
 1. Deploy API lần đầu với `BOOTSTRAP_ADMIN=false`; chờ Flyway tạo bảng thành công trên TiDB.
 2. Mở SQL Editor của TiDB Cloud, chọn database `trovui`, rồi mở/chạy file SQL trên. Nếu backend có bật tải ảnh, chạy thêm file V6 ở phần trên.
 3. Nếu muốn admin production riêng, đặt `ADMIN_EMAIL` thành email khác `admin@trovui.local`, nhập `ADMIN_PASSWORD` mạnh, bật `BOOTSTRAP_ADMIN=true` và redeploy API một lần. Tắt lại `BOOTSTRAP_ADMIN=false` sau khi đăng nhập.
 
-Nếu chạy schema đầy đủ từ `tidb-cloud-setup.sql` trước lần khởi động Flyway đầu tiên, baseline version phải khớp schema cuối file (hiện tại là `9`). Nếu database đã được baseline trước đó ở phiên bản cũ, giữ nguyên lịch sử hiện tại và áp dụng migration mới theo hướng dẫn từng phiên bản; không baseline lại. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
+Nếu chạy schema đầy đủ từ `tidb-cloud-setup.sql` trước lần khởi động Flyway đầu tiên, baseline version phải khớp schema cuối file (hiện tại là `11`). Nếu database đã được baseline trước đó ở phiên bản cũ, giữ nguyên lịch sử hiện tại và để Flyway áp dụng migration mới; không baseline lại. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
 
 Dữ liệu đăng nhập demo dùng cùng mật khẩu `TroVui!2026Local` cho tất cả tài khoản, chỉ dùng để thử nghiệm và cần xóa/đổi trước khi đưa dữ liệu thật lên. TiDB tắt kiểm tra `CHECK` constraints mặc định; có thể bật ở cấp cluster nếu muốn database cũng thực thi các điều kiện này. [TiDB CHECK constraints](https://docs.pingcap.com/tidbcloud/constraints/)
 

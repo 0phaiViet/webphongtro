@@ -137,6 +137,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   water_rate BIGINT NOT NULL,
   total BIGINT NOT NULL,
   status VARCHAR(16) NOT NULL DEFAULT 'unpaid',
+  payment_status VARCHAR(16) NOT NULL DEFAULT 'none',
   paid_at TIMESTAMP NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_invoice_period UNIQUE (rental_id,month),
@@ -209,6 +210,19 @@ CREATE TABLE IF NOT EXISTS payment_events (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_payment_invoice FOREIGN KEY (invoice_id) REFERENCES invoices(id),
   CONSTRAINT fk_payment_user FOREIGN KEY (recorded_by) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  recipient_id BIGINT NOT NULL,
+  category VARCHAR(32) NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  message VARCHAR(500) NOT NULL,
+  target_page VARCHAR(40) NOT NULL DEFAULT 'overview',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  read_at TIMESTAMP NULL,
+  CONSTRAINT fk_notification_recipient FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_notifications_recipient_read (recipient_id,read_at,id)
 );
 
 CREATE TABLE IF NOT EXISTS room_reviews (
@@ -290,12 +304,13 @@ WHERE r.id IN (3,5,6) AND r.review_status='approved'
     SELECT 1 FROM room_reviews rr WHERE rr.room_id=r.id AND rr.action='approved'
   );
 
--- Các bảng appointments, favorites, support_tickets, chat_messages và
--- payment_events để trống giống bộ seed local ban đầu.
+-- Các bảng appointments, favorites, support_tickets, chat_messages,
+-- payment_events và notifications để trống giống bộ seed local ban đầu.
 
 SELECT 'users' AS table_name, COUNT(*) AS sample_rows FROM users
 UNION ALL SELECT 'rooms', COUNT(*) FROM rooms
 UNION ALL SELECT 'room_amenities', COUNT(*) FROM room_amenities
 UNION ALL SELECT 'rentals', COUNT(*) FROM rentals
 UNION ALL SELECT 'invoices', COUNT(*) FROM invoices
-UNION ALL SELECT 'room_reviews', COUNT(*) FROM room_reviews;
+UNION ALL SELECT 'room_reviews', COUNT(*) FROM room_reviews
+UNION ALL SELECT 'notifications', COUNT(*) FROM notifications;

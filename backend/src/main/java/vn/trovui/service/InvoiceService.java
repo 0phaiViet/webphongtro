@@ -17,12 +17,14 @@ public class InvoiceService {
 
   final Database db;
   final RentalService rentals;
+  final NotificationService notifications;
   private static final String SELECT =
-    "SELECT i.id,i.rental_id AS rentalId,r.title AS room,r.code AS roomCode,u.name AS tenant,l.tenant_id AS tenantId,r.owner_id AS ownerId,i.month,i.rent,i.electricity_previous AS electricityPrevious,i.electricity_current AS electricityCurrent,i.electricity_rate AS electricityRate,i.water_previous AS waterPrevious,i.water_current AS waterCurrent,i.water_rate AS waterRate,i.service,i.total,i.status,i.paid_at AS paidAt FROM invoices i JOIN rentals l ON l.id=i.rental_id JOIN rooms r ON r.id=l.room_id JOIN users u ON u.id=l.tenant_id ";
+    "SELECT i.id,i.rental_id AS rentalId,r.title AS room,r.code AS roomCode,u.name AS tenant,l.tenant_id AS tenantId,r.owner_id AS ownerId,i.month,i.rent,i.electricity_previous AS electricityPrevious,i.electricity_current AS electricityCurrent,i.electricity_rate AS electricityRate,i.water_previous AS waterPrevious,i.water_current AS waterCurrent,i.water_rate AS waterRate,i.service,i.total,CASE WHEN i.status='paid' THEN 'paid' WHEN i.payment_status='pending' THEN 'pending_review' WHEN i.payment_status='rejected' THEN 'payment_rejected' ELSE 'unpaid' END AS status,i.payment_status AS paymentStatus,i.paid_at AS paidAt FROM invoices i JOIN rentals l ON l.id=i.rental_id JOIN rooms r ON r.id=l.room_id JOIN users u ON u.id=l.tenant_id ";
 
-  InvoiceService(Database db, RentalService rentals) {
+  InvoiceService(Database db, RentalService rentals, NotificationService notifications) {
     this.db = db;
     this.rentals = rentals;
+    this.notifications = notifications;
   }
 
   public List<Map<String, Object>> list(Actor actor) {
@@ -111,6 +113,13 @@ public class InvoiceService {
       waterRate,
       total
     );
+    notifications.user(
+      number(rental, "tenantId"),
+      "invoice",
+      "Nhắc thanh toán tiền phòng",
+      "Hóa đơn " + month + " của phòng " + string(rental, "room") + " đã được tạo. Vui lòng kiểm tra và thanh toán " + String.format(Locale.forLanguageTag("vi-VN"), "%,d", total) + " đ.",
+      "invoices"
+    );
     return get(id, actor);
   }
 
@@ -143,7 +152,10 @@ public class InvoiceService {
     if (number(invoice, "ownerId") != actor.id()) throw ApiException.forbidden();
     var locked = db.one("SELECT status FROM invoices WHERE id=? FOR UPDATE", id);
     if (!"paid".equals(locked.get("status"))) {
-      db.jdbc.update("UPDATE invoices SET status='paid',paid_at=CURRENT_TIMESTAMP WHERE id=?", id);
+      db.jdbc.update(
+        "UPDATE invoices SET status='paid',payment_status='approved',paid_at=CURRENT_TIMESTAMP WHERE id=?",
+        id
+      );
       db.jdbc.update(
         "INSERT INTO payment_events(invoice_id,recorded_by,method,note,amount) VALUES(?,?,'manual',?,?)",
         id,
@@ -151,7 +163,55 @@ public class InvoiceService {
         note.trim(),
         number(invoice, "total")
       );
+      notifications.user(
+        number(invoice, "tenantId"),
+        "payment",
+        "Thanh toán đã được ghi nhận",
+        "Chủ trọ đã xác nhận thanh toán hóa đơn " + string(invoice, "id") + " của phòng " + string(invoice, "room") + ".",
+        "invoices"
+      );
     }
+    return get(id, actor);
+  }
+
+  @Transactional
+  public Map<String, Object> submitPaymentConfirmation(String id, Actor actor) {
+    actor.tenant();
+    var invoice = get(id, actor);
+    if (number(invoice, "tenantId") != actor.id()) throw ApiException.forbidden();
+    var locked = db.one("SELECT status,payment_status FROM invoices WHERE id=? FOR UPDATE", id);
+    if ("paid".equals(locked.get("status"))) throw ApiException.bad(
+      "Hóa đơn này đã được xác nhận thanh toán."
+    );
+    if ("pending".equals(locked.get("payment_status"))) return get(id, actor);
+    db.jdbc.update("UPDATE invoices SET payment_status='pending' WHERE id=?", id);
+    notifications.user(
+      number(invoice, "ownerId"),
+      "payment",
+      "Người thuê báo đã thanh toán",
+      "" + string(invoice, "tenant") + " báo đã thanh toán hóa đơn " + id + " của phòng " + string(invoice, "room") + ". Vui lòng đối chiếu giao dịch.",
+      "invoices"
+    );
+    return get(id, actor);
+  }
+
+  @Transactional
+  public Map<String, Object> rejectPaymentConfirmation(String id, String note, Actor actor) {
+    actor.landlord();
+    var invoice = get(id, actor);
+    if (number(invoice, "ownerId") != actor.id()) throw ApiException.forbidden();
+    var locked = db.one("SELECT payment_status FROM invoices WHERE id=? FOR UPDATE", id);
+    if (!"pending".equals(locked.get("payment_status"))) throw ApiException.bad(
+      "Hóa đơn này không có yêu cầu xác nhận thanh toán đang chờ duyệt."
+    );
+    db.jdbc.update("UPDATE invoices SET payment_status='rejected' WHERE id=?", id);
+    notifications.user(
+      number(invoice, "tenantId"),
+      "payment",
+      "Chủ trọ chưa xác nhận thanh toán",
+      "Yêu cầu thanh toán hóa đơn " + id + " của phòng " + string(invoice, "room") + " chưa được xác nhận. " + note.trim(),
+      "invoices"
+    );
     return get(id, actor);
   }
 

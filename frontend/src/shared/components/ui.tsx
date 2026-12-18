@@ -221,6 +221,8 @@ export function StatusBadge({ status }: { status: string }) {
     maintenance: 'Bảo trì',
     paid: 'Đã thanh toán',
     unpaid: 'Chờ thanh toán',
+    pending_review: 'Chờ duyệt thanh toán',
+    payment_rejected: 'Cần xác nhận lại',
   };
   return (
     <span className={`status-badge status-${status}`}>
