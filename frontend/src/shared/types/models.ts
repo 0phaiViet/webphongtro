@@ -11,6 +11,8 @@ export interface Room {
   address: string;
   district: string;
   mapUrl?: string;
+  ownerName?: string;
+  ownerPhone?: string;
   price: number;
   area: number;
   type: string;

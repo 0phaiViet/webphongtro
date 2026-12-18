@@ -50,6 +50,9 @@ public class InvoiceService {
     actor.landlord();
     var rental = rentals.get(input.rentalId(), actor);
     if (number(rental, "ownerId") != actor.id()) throw ApiException.forbidden();
+    if (!"active".equals(rental.get("status"))) throw ApiException.bad(
+      "Ch\u1ec9 l\u1eadp h\u00f3a \u0111\u01a1n sau khi h\u1ee3p \u0111\u1ed3ng thu\u00ea \u0111\u00e3 c\u00f3 hi\u1ec7u l\u1ef1c."
+    );
     db.one("SELECT id FROM rentals WHERE id=? FOR UPDATE", input.rentalId());
     var month = YearMonth.parse(input.month());
     if (month.getYear() < 2000 || month.getYear() > 2100) throw ApiException.bad(

@@ -24,6 +24,8 @@ public class RoomService {
   private final NotificationService notifications;
   private static final String SELECT =
     "SELECT id,owner_id AS ownerId,code,title,address,district,map_url AS mapUrl,price,area,type,image,tag,status,description,review_status AS reviewStatus,review_note AS reviewNote,submission_version AS submissionVersion,reviewed_at AS reviewedAt FROM rooms ";
+  private static final String DETAIL_SELECT =
+    "SELECT r.id,r.owner_id AS ownerId,r.code,r.title,r.address,r.district,r.map_url AS mapUrl,r.price,r.area,r.type,r.image,r.tag,r.status,r.description,r.review_status AS reviewStatus,r.review_note AS reviewNote,r.submission_version AS submissionVersion,r.reviewed_at AS reviewedAt,u.name AS ownerName,u.phone AS ownerPhone FROM rooms r JOIN users u ON u.id=r.owner_id ";
 
   RoomService(Database db, ModerationService moderation, NotificationService notifications) {
     this.db = db;
@@ -124,7 +126,7 @@ public class RoomService {
 
   @Transactional(readOnly = true)
   public Map<String, Object> get(long id, Actor actor) {
-    var room = db.one(SELECT + "WHERE id=?", id);
+    var room = db.one(DETAIL_SELECT + "WHERE r.id=?", id);
     if (
       !("available".equals(room.get("status")) && "approved".equals(room.get("reviewStatus"))) &&
       (actor == null || !actor.role().equals("admin")) &&

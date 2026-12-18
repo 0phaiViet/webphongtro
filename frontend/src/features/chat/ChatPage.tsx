@@ -156,10 +156,6 @@ export default function LiveChat({
               <ArrowUp size={18} />
             </button>
           </form>
-          <p className="chat-disclaimer">
-            Không có khóa OpenAI: trợ lý dùng bộ lọc quy tắc. Có khóa: OpenAI phân tích tiêu chí,
-            kết quả vẫn được lọc từ dữ liệu hệ thống.
-          </p>
         </div>
       </div>
     </>

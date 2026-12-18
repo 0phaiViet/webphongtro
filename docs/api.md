@@ -31,22 +31,28 @@ RoomInput: `{title,address,district,price,area,type,amenities,image,tag?,status,
 
 ## Hợp đồng, hóa đơn, ngân hàng
 
-| Phương thức | Đường dẫn                   | Nội dung                                                                                        |
-| ----------- | --------------------------- | ----------------------------------------------------------------------------------------------- |
-| GET         | `/rentals`                  | Hợp đồng thuộc chủ trọ/người thuê hiện tại                                                      |
-| POST        | `/rentals`                  | Chủ phòng; `{roomId,tenantId,startDate,endDate,deposit,rent,electricityRate,waterRate,service}` |
-| POST        | `/rentals/:id/end`          | Chủ phòng kết thúc hợp đồng, giữ lịch sử và mở lại phòng                                        |
-| GET         | `/tenants`                  | Người từng/đang thuê các phòng của chủ trọ                                                      |
-| GET         | `/tenants/lookup?email=...` | Chủ trọ tra cứu tài khoản người thuê theo email chính xác, không liệt kê toàn bộ tài khoản      |
-| GET         | `/invoices`                 | Hóa đơn thuộc phạm vi tài khoản                                                                 |
-| GET         | `/invoices/:id`             | Chi tiết hóa đơn, kiểm tra quyền theo hợp đồng                                                  |
-| POST        | `/invoices`                 | `{rentalId,month,electricityPrevious,electricityCurrent,waterPrevious,waterCurrent}`            |
-| POST        | `/invoices/:id/paid`        | Chủ phòng; `{note}` ghi nhận đã thu thủ công + audit                                            |
-| GET         | `/invoices/:id/payment`     | Thông tin ngân hàng và URL QR VietQR hoặc `{configured:false,message}`                          |
-| GET/PUT     | `/profile/bank`             | Chủ trọ; `{bankBin,bankAccount,bankName}`                                                       |
-| GET         | `/dashboard`                | Số phòng, số tiền đã thu/chờ thu trong tháng hiện tại                                           |
+| Phương thức | Đường dẫn                      | Nội dung                                                                                        |
+| ----------- | ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| GET         | `/rentals`                     | Hợp đồng thuộc chủ trọ/người thuê hiện tại                                                      |
+| POST        | `/rentals`                     | Chủ phòng; `{roomId,tenantId,startDate,endDate,deposit,rent,electricityRate,waterRate,service}` |
+| POST        | `/rentals/:id/end`             | Chủ phòng kết thúc hợp đồng, giữ lịch sử và mở lại phòng                                        |
+| POST        | `/rentals/:id/contract`        | Chủ trọ tạo hợp đồng điện tử cho hợp đồng thuê cũ đang hiệu lực                                 |
+| GET         | `/rentals/:id/contract`        | Một trong hai bên xem bản hợp đồng và lịch sử ký                                                |
+| POST        | `/rentals/:id/contract/sign`   | Bên đến lượt ký, xác nhận nội dung và nhập lại mật khẩu tài khoản                               |
+| POST        | `/rentals/:id/contract/reject` | Bên đến lượt từ chối và lưu lý do                                                               |
+| GET         | `/tenants`                     | Người từng/đang thuê các phòng của chủ trọ                                                      |
+| GET         | `/tenants/lookup?email=...`    | Chủ trọ tra cứu tài khoản người thuê theo email chính xác, không liệt kê toàn bộ tài khoản      |
+| GET         | `/invoices`                    | Hóa đơn thuộc phạm vi tài khoản                                                                 |
+| GET         | `/invoices/:id`                | Chi tiết hóa đơn, kiểm tra quyền theo hợp đồng                                                  |
+| POST        | `/invoices`                    | `{rentalId,month,electricityPrevious,electricityCurrent,waterPrevious,waterCurrent}`            |
+| POST        | `/invoices/:id/paid`           | Chủ phòng; `{note}` ghi nhận đã thu thủ công + audit                                            |
+| GET         | `/invoices/:id/payment`        | Thông tin ngân hàng và URL QR VietQR hoặc `{configured:false,message}`                          |
+| GET/PUT     | `/profile/bank`                | Chủ trọ; `{bankBin,bankAccount,bankName}`                                                       |
+| GET         | `/dashboard`                   | Số phòng, số tiền đã thu/chờ thu trong tháng hiện tại                                           |
 
 `month` có dạng `YYYY-MM`, phải nằm trong thời hạn hợp đồng. Máy chủ bỏ qua tổng tiền/đơn giá do client tự gửi, lấy giá từ hợp đồng và tính lại bằng số nguyên VND. Kiểm tra chỉ số liên tiếp với hóa đơn tháng trước và tháng sau nếu có. Không cho tạo trùng hợp đồng/tháng.
+
+Hợp đồng điện tử lưu bản chụp điều khoản JSON bất biến, hash SHA-256 và lịch sử từng lần ký. Chủ trọ ký trước, người thuê ký sau; hợp đồng mới chỉ chuyển sang hiệu lực sau chữ ký thứ hai. Chữ ký trong ứng dụng là xác nhận điện tử gắn với tài khoản đã đăng nhập, mật khẩu xác nhận, thời điểm, IP và mã hash; đây không phải chữ ký số được cấp bởi nhà cung cấp chứng thực. PDF được tạo bằng chức năng in của trình duyệt.
 
 QR dùng Quick Link VietQR.io; không tự xác nhận thanh toán hoặc gọi giao dịch chuyển tiền. Không có webhook ngân hàng. Ảnh QR gửi số tài khoản, tên người nhận, số tiền và nội dung sang VietQR.io khi tải.
 
@@ -55,9 +61,10 @@ QR dùng Quick Link VietQR.io; không tự xác nhận thanh toán hoặc gọi 
 | Phương thức | Đường dẫn                      | Nội dung                                                                 |
 | ----------- | ------------------------------ | ------------------------------------------------------------------------ |
 | GET/POST    | `/appointments`                | Xem lịch theo tài khoản / người thuê tạo `{roomId,name,phone,date,time}` |
-| PATCH       | `/appointments/:id`            | Chủ phòng xác nhận/hủy; người đặt chỉ hủy. `{status:"confirmed"          | "cancelled"}` |
+| PATCH       | `/appointments/:id` | Ch? tr? x?c nh?n, ho?n th?nh ho?c h?y; ng??i ??t ch? h?y. `{status: confirmed / completed / cancelled}` |
 | GET/POST    | `/support-tickets`             | Xem yêu cầu / người có hợp đồng active tạo `{rentalId,title,content}`    |
-| PATCH       | `/support-tickets/:id/resolve` | Chủ phòng đánh dấu đã xử lý                                              |
+| PATCH | `/support-tickets/:id/confirm` | Landlord confirms receipt of a support request. |
+| PATCH | `/support-tickets/:id/resolve` | Landlord marks a confirmed request as resolved. |
 | GET/DELETE  | `/chat`                        | Xem tối đa 100 tin nhắn gần nhất / xóa lịch sử tài khoản                 |
 | POST        | `/chat`                        | `{message}`, trả `{reply,roomIds,provider}`                              |
 
