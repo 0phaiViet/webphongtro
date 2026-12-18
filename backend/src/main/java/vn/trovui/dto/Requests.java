@@ -131,6 +131,6 @@ public final class Requests {
   public record ChatInput(@NotBlank @Size(max = 2000) String message) {}
 
   public record StateInput(
-    @NotNull @Pattern(regexp = "confirmed|cancelled|resolved") String status
+    @NotNull @Pattern(regexp = "confirmed|cancelled|completed|resolved") String status
   ) {}
 }

@@ -61,9 +61,10 @@ QR dùng Quick Link VietQR.io; không tự xác nhận thanh toán hoặc gọi 
 | Phương thức | Đường dẫn                      | Nội dung                                                                 |
 | ----------- | ------------------------------ | ------------------------------------------------------------------------ |
 | GET/POST    | `/appointments`                | Xem lịch theo tài khoản / người thuê tạo `{roomId,name,phone,date,time}` |
-| PATCH       | `/appointments/:id`            | Chủ phòng xác nhận/hủy; người đặt chỉ hủy. `{status:"confirmed"          | "cancelled"}` |
+| PATCH       | `/appointments/:id` | Ch? tr? x?c nh?n, ho?n th?nh ho?c h?y; ng??i ??t ch? h?y. `{status: confirmed / completed / cancelled}` |
 | GET/POST    | `/support-tickets`             | Xem yêu cầu / người có hợp đồng active tạo `{rentalId,title,content}`    |
-| PATCH       | `/support-tickets/:id/resolve` | Chủ phòng đánh dấu đã xử lý                                              |
+| PATCH | `/support-tickets/:id/confirm` | Landlord confirms receipt of a support request. |
+| PATCH | `/support-tickets/:id/resolve` | Landlord marks a confirmed request as resolved. |
 | GET/DELETE  | `/chat`                        | Xem tối đa 100 tin nhắn gần nhất / xóa lịch sử tài khoản                 |
 | POST        | `/chat`                        | `{message}`, trả `{reply,roomIds,provider}`                              |
 

@@ -1,4 +1,4 @@
--- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V12) và bộ dữ liệu demo local.
+-- Tro Vui: schema hoàn chỉnh (theo Flyway V1-V14) và bộ dữ liệu demo local.
 -- Database đích: trovui. File có thể chạy lại; DDL dùng IF NOT EXISTS,
 -- dữ liệu mẫu dùng INSERT IGNORE/NOT EXISTS để tránh nhân đôi.
 --
@@ -172,6 +172,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   visit_date DATE NOT NULL,
   visit_time VARCHAR(5) NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  completed_at TIMESTAMP NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT chk_appointment_status CHECK (status IN ('pending','confirmed','cancelled')),
   CONSTRAINT fk_appointment_room FOREIGN KEY (room_id) REFERENCES rooms(id),
@@ -185,6 +186,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
   title VARCHAR(100) NOT NULL,
   content TEXT NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'open',
+  confirmed_at TIMESTAMP NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT chk_ticket_status CHECK (status IN ('open','resolved')),
   CONSTRAINT fk_ticket_rental FOREIGN KEY (rental_id) REFERENCES rentals(id)

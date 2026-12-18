@@ -311,6 +311,12 @@ public class ApiController {
     return rentals.ticket(input, db.actor(auth));
   }
 
+  @PatchMapping("/support-tickets/{id}/confirm")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void confirmTicket(@PathVariable long id, Authentication auth) {
+    rentals.confirmTicket(id, db.actor(auth));
+  }
+
   @PatchMapping("/support-tickets/{id}/resolve")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void resolve(@PathVariable long id, Authentication auth) {

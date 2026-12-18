@@ -131,7 +131,7 @@ export interface Ticket {
   rentalId: number;
   title: string;
   content: string;
-  status: string;
+  status: 'open' | 'confirmed' | 'resolved';
   room: string;
 }
 export interface Appointment {
@@ -142,7 +142,7 @@ export interface Appointment {
   phone: string;
   date: string;
   time: string;
-  status: string;
+  status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
 }
 export interface ServerInvoice extends Invoice {
   rentalId: number;
@@ -333,13 +333,15 @@ export const api = {
     list: () => request<Appointment[]>('/appointments'),
     create: (data: { roomId: number; name: string; phone: string; date: string; time: string }) =>
       request<{ id: number }>('/appointments', json('POST', data)),
-    update: (id: number, status: 'confirmed' | 'cancelled') =>
+    update: (id: number, status: 'confirmed' | 'cancelled' | 'completed') =>
       request<void>(`/appointments/${id}`, json('PATCH', { status })),
   },
   tickets: {
     list: () => request<Ticket[]>('/support-tickets'),
     create: (data: { rentalId: number; title: string; content: string }) =>
       request<{ id: number }>('/support-tickets', json('POST', data)),
+    confirm: (id: number) =>
+      request<void>(`/support-tickets/${id}/confirm`, json('PATCH')),
     resolve: (id: number) => request<void>(`/support-tickets/${id}/resolve`, json('PATCH')),
   },
   chat: {

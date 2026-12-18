@@ -738,10 +738,12 @@ export default function App() {
                                 ? 'Chờ xác nhận'
                                 : a.status === 'confirmed'
                                   ? 'Đã xác nhận'
-                                  : 'Đã hủy'}
+                                  : a.status === 'completed'
+                                    ? 'Hoàn thành'
+                                    : 'Đã hủy'}
                             </td>
                             <td>
-                              {a.status !== 'cancelled' && (
+                              {a.status !== 'cancelled' && a.status !== 'completed' && (
                                 <div className="toolbar-actions">
                                   {owner && a.status === 'pending' && (
                                     <button
@@ -754,6 +756,19 @@ export default function App() {
                                       }
                                     >
                                       Xác nhận
+                                    </button>
+                                  )}
+                                  {owner && a.status === 'confirmed' && (
+                                    <button
+                                      className="text-button"
+                                      onClick={() =>
+                                        void action(
+                                          () => api.appointments.update(a.id, 'completed'),
+                                          'Đã hoàn thành lịch xem phòng.',
+                                        )
+                                      }
+                                    >
+                                      Hoàn thành
                                     </button>
                                   )}
                                   <button
@@ -789,14 +804,32 @@ export default function App() {
                       <strong>{t.title}</strong>
                       <p>{t.content}</p>
                       <small>
-                        {t.room} · {t.status === 'open' ? 'Đang chờ xử lý' : 'Đã xử lý'}
+                        {t.room} ·{' '}
+                        {t.status === 'open'
+                          ? 'Chờ chủ trọ xác nhận'
+                          : t.status === 'confirmed'
+                            ? 'Đã xác nhận · đang xử lý'
+                            : 'Đã xử lý'}
                       </small>
                     </div>
                     {owner && t.status === 'open' && (
                       <button
                         className="button button-outline"
                         onClick={() =>
-                          void action(() => api.tickets.resolve(t.id), 'Đã cập nhật yêu cầu.')
+                          void action(
+                            () => api.tickets.confirm(t.id),
+                            'Đã xác nhận tiếp nhận yêu cầu.',
+                          )
+                        }
+                      >
+                        Xác nhận
+                      </button>
+                    )}
+                    {owner && t.status === 'confirmed' && (
+                      <button
+                        className="button button-outline"
+                        onClick={() =>
+                          void action(() => api.tickets.resolve(t.id), 'Đã xử lý yêu cầu.')
                         }
                       >
                         Đã xử lý

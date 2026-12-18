@@ -357,11 +357,7 @@ public class RentalService {
     );
     db.jdbc.update("UPDATE rooms SET status='occupied' WHERE id=?", input.roomId());
     var rental = get(id, actor);
-    createContractSnapshot(
-      rental,
-      Objects.toString(input.additionalTerms(), "").trim(),
-      true
-    );
+    createContractSnapshot(rental, Objects.toString(input.additionalTerms(), "").trim(), true);
     notifications.user(
       input.tenantId(),
       "contract",
@@ -455,7 +451,7 @@ public class RentalService {
 
   public List<Map<String, Object>> appointments(Actor actor) {
     return db.rows(
-      "SELECT a.id,a.room_id AS roomId,r.title AS room,a.name,a.phone,a.visit_date AS date,a.visit_time AS time,a.status FROM appointments a JOIN rooms r ON r.id=a.room_id WHERE " +
+      "SELECT a.id,a.room_id AS roomId,r.title AS room,a.name,a.phone,a.visit_date AS date,a.visit_time AS time,CASE WHEN a.completed_at IS NOT NULL THEN 'completed' ELSE a.status END AS status FROM appointments a JOIN rooms r ON r.id=a.room_id WHERE " +
         (actor.role().equals("landlord") ? "r.owner_id=?" : "a.tenant_id=?") +
         " ORDER BY a.visit_date,a.visit_time",
       actor.id()
@@ -465,23 +461,44 @@ public class RentalService {
   @Transactional
   public void appointmentState(long id, String status, Actor actor) {
     var row = db.one(
-      "SELECT a.tenant_id AS tenantId,a.status,r.owner_id AS ownerId,r.title FROM appointments a JOIN rooms r ON r.id=a.room_id WHERE a.id=?",
+      "SELECT a.tenant_id AS tenantId,CASE WHEN a.completed_at IS NOT NULL THEN 'completed' ELSE a.status END AS status,r.owner_id AS ownerId,r.title FROM appointments a JOIN rooms r ON r.id=a.room_id WHERE a.id=?",
       id
     );
     boolean owner = number(row, "ownerId") == actor.id();
     boolean tenant = number(row, "tenantId") == actor.id();
-    if (!owner && !(tenant && status.equals("cancelled"))) throw ApiException.forbidden();
-    if (!Set.of("confirmed", "cancelled").contains(status)) throw ApiException.bad(
-      "Trạng thái không hợp lệ."
-    );
+    if (status.equals("completed")) {
+      if (!owner) throw ApiException.forbidden();
+    } else if (!owner && !(tenant && status.equals("cancelled"))) throw ApiException.forbidden();
     if (status.equals(string(row, "status"))) return;
-    db.jdbc.update("UPDATE appointments SET status=? WHERE id=?", status, id);
+    if (string(row, "status").equals("completed")) throw ApiException.bad(
+      "Lịch xem phòng đã hoàn thành và không thể thay đổi."
+    );
+    if (status.equals("completed")) {
+      if (!string(row, "status").equals("confirmed")) throw ApiException.bad(
+        "Chỉ có thể hoàn thành lịch xem đã được xác nhận."
+      );
+      db.jdbc.update("UPDATE appointments SET completed_at=CURRENT_TIMESTAMP WHERE id=?", id);
+    } else {
+      if (!Set.of("confirmed", "cancelled").contains(status)) throw ApiException.bad(
+        "Trạng thái không hợp lệ."
+      );
+      db.jdbc.update("UPDATE appointments SET status=? WHERE id=?", status, id);
+    }
     long recipient = owner ? number(row, "tenantId") : number(row, "ownerId");
-    String outcome = status.equals("confirmed") ? "đã xác nhận" : "đã hủy";
+    String outcome = switch (status) {
+      case "confirmed" -> "đã xác nhận";
+      case "completed" -> "đã hoàn thành";
+      default -> "đã hủy";
+    };
+    String notificationTitle = switch (status) {
+      case "confirmed" -> "Lịch xem phòng đã được xác nhận";
+      case "completed" -> "Lịch xem phòng đã hoàn thành";
+      default -> "Lịch xem phòng đã bị hủy";
+    };
     notifications.user(
       recipient,
       "appointment",
-      status.equals("confirmed") ? "Lịch xem phòng đã được xác nhận" : "Lịch xem phòng đã bị hủy",
+      notificationTitle,
       "Lịch xem phòng " + string(row, "title") + " " + outcome + ".",
       "requests"
     );
@@ -516,7 +533,7 @@ public class RentalService {
 
   public List<Map<String, Object>> tickets(Actor actor) {
     return db.rows(
-      "SELECT t.id,t.rental_id AS rentalId,t.title,t.content,t.status,t.created_at AS createdAt,r.title AS room FROM support_tickets t JOIN rentals l ON l.id=t.rental_id JOIN rooms r ON r.id=l.room_id WHERE " +
+      "SELECT t.id,t.rental_id AS rentalId,t.title,t.content,CASE WHEN t.status='resolved' THEN 'resolved' WHEN t.confirmed_at IS NOT NULL THEN 'confirmed' ELSE 'open' END AS status,t.created_at AS createdAt,r.title AS room FROM support_tickets t JOIN rentals l ON l.id=t.rental_id JOIN rooms r ON r.id=l.room_id WHERE " +
         (actor.role().equals("landlord") ? "r.owner_id=?" : "l.tenant_id=?") +
         " ORDER BY t.id DESC",
       actor.id()
@@ -524,14 +541,40 @@ public class RentalService {
   }
 
   @Transactional
+  public void confirmTicket(long id, Actor actor) {
+    actor.landlord();
+    var row = db.one(
+      "SELECT r.owner_id AS ownerId,l.tenant_id AS tenantId,r.title,t.title AS ticketTitle,t.status,t.confirmed_at AS confirmedAt FROM support_tickets t JOIN rentals l ON l.id=t.rental_id JOIN rooms r ON r.id=l.room_id WHERE t.id=? FOR UPDATE",
+      id
+    );
+    if (number(row, "ownerId") != actor.id()) throw ApiException.forbidden();
+    if ("resolved".equals(row.get("status")) || row.get("confirmedAt") != null) return;
+    db.jdbc.update("UPDATE support_tickets SET confirmed_at=CURRENT_TIMESTAMP WHERE id=?", id);
+    notifications.user(
+      number(row, "tenantId"),
+      "support",
+      "Yêu cầu hỗ trợ đã được xác nhận",
+      "Chủ trọ đã xác nhận tiếp nhận yêu cầu \"" +
+        string(row, "ticketTitle") +
+        "\" cho phòng " +
+        string(row, "title") +
+        ".",
+      "requests"
+    );
+  }
+
+  @Transactional
   public void resolve(long id, Actor actor) {
     actor.landlord();
     var row = db.one(
-      "SELECT r.owner_id AS ownerId,l.tenant_id AS tenantId,r.title,t.title AS ticketTitle,t.status FROM support_tickets t JOIN rentals l ON l.id=t.rental_id JOIN rooms r ON r.id=l.room_id WHERE t.id=?",
+      "SELECT r.owner_id AS ownerId,l.tenant_id AS tenantId,r.title,t.title AS ticketTitle,t.status,t.confirmed_at AS confirmedAt FROM support_tickets t JOIN rentals l ON l.id=t.rental_id JOIN rooms r ON r.id=l.room_id WHERE t.id=? FOR UPDATE",
       id
     );
     if (number(row, "ownerId") != actor.id()) throw ApiException.forbidden();
     if ("resolved".equals(row.get("status"))) return;
+    if (row.get("confirmedAt") == null) throw ApiException.bad(
+      "Xác nhận yêu cầu hỗ trợ trước khi đánh dấu đã xử lý."
+    );
     db.jdbc.update("UPDATE support_tickets SET status='resolved' WHERE id=?", id);
     notifications.user(
       number(row, "tenantId"),
