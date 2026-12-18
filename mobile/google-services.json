@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "509859939529",
+    "project_id": "trovui-mobile",
+    "storage_bucket": "trovui-mobile.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:509859939529:android:2cc386acef7f39504cb918",
+        "android_client_info": {
+          "package_name": "vn.trovui.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDylLijjxJdqs00UsQi4DKXnNkqwlftTGo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
