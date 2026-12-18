@@ -12,6 +12,15 @@ export interface User {
   gender?: string | null;
   hometown?: string;
 }
+export interface NotificationItem {
+  id: number;
+  category: string;
+  title: string;
+  message: string;
+  targetPage: string;
+  createdAt: string;
+  readAt: string | null;
+}
 export type ProfileInput = Pick<User, 'name' | 'phone' | 'birthDate' | 'gender' | 'hometown'>;
 export interface ReviewCheck {
   code: string;
@@ -162,6 +171,11 @@ function roomForm(room: Room): FormData {
   return form;
 }
 export const api = {
+  notifications: {
+    list: () => request<{ items: NotificationItem[]; unreadCount: number }>('/notifications'),
+    read: (id: number) => request<void>(`/notifications/${id}/read`, json('PATCH')),
+    readAll: () => request<void>('/notifications/read-all', json('PATCH')),
+  },
   auth: {
     me: () => request<User>('/auth/me'),
     profile: () => request<User>('/profile'),
@@ -247,6 +261,10 @@ export const api = {
     }) => request<ServerInvoice>('/invoices', json('POST', data)),
     paid: (id: string, note: string) =>
       request<ServerInvoice>(`/invoices/${id}/paid`, json('POST', { note })),
+    submitPaymentConfirmation: (id: string) =>
+      request<ServerInvoice>(`/invoices/${id}/payment-confirmation`, json('POST')),
+    rejectPaymentConfirmation: (id: string, note: string) =>
+      request<ServerInvoice>(`/invoices/${id}/payment-confirmation/reject`, json('POST', { note })),
     payment: (id: string) => request<Payment>(`/invoices/${id}/payment`),
   },
   bank: {

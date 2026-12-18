@@ -17,13 +17,15 @@ public class ModerationService {
 
   private final Database db;
   private final ObjectMapper mapper;
+  private final NotificationService notifications;
   private static final Set<String> STATUSES = Set.of("pending", "approved", "rejected", "hidden");
   private static final String SELECT =
     "SELECT r.id,r.owner_id AS ownerId,r.title,r.address,r.district,r.map_url AS mapUrl,r.price,r.area,r.type,r.image,r.description,r.tag,r.status,r.review_status AS reviewStatus,r.review_note AS reviewNote,r.reviewed_by AS reviewedBy,r.reviewed_at AS reviewedAt,r.submission_version AS submissionVersion,r.updated_at AS updatedAt,u.name AS owner,u.email AS ownerEmail FROM rooms r JOIN users u ON u.id=r.owner_id ";
 
-  ModerationService(Database db, ObjectMapper mapper) {
+  ModerationService(Database db, ObjectMapper mapper, NotificationService notifications) {
     this.db = db;
     this.mapper = mapper;
+    this.notifications = notifications;
   }
 
   public Map<String, Object> stats(Actor actor) {
@@ -223,7 +225,7 @@ public class ModerationService {
 
   @Transactional
   public boolean autoReviewPending(long id) {
-    var room = db.one("SELECT review_status FROM rooms WHERE id=? FOR UPDATE", id);
+    var room = db.one("SELECT review_status,owner_id AS ownerId,title FROM rooms WHERE id=? FOR UPDATE", id);
     if (
       !string(room, "review_status").equals("pending") || !checks(id, true).isEmpty()
     ) return false;
@@ -235,6 +237,13 @@ public class ModerationService {
       id
     );
     record(id, null, "approved", reason);
+    notifications.user(
+      number(room, "ownerId"),
+      "moderation",
+      "Tin phòng đã được duyệt tự động",
+      "Tin “" + string(room, "title") + "” đã được duyệt và có thể hiển thị cho người thuê.",
+      "rooms"
+    );
     return true;
   }
 
@@ -271,7 +280,7 @@ public class ModerationService {
   public Map<String, Object> review(long id, Requests.ReviewInput input, Actor actor) {
     actor.admin();
     var room = db.one(
-      "SELECT review_status,submission_version FROM rooms WHERE id=? FOR UPDATE",
+      "SELECT review_status,submission_version,owner_id AS ownerId,title FROM rooms WHERE id=? FOR UPDATE",
       id
     );
     if (number(room, "submission_version") != input.version()) throw conflict(
@@ -294,6 +303,14 @@ public class ModerationService {
       id
     );
     record(id, actor, action, reason);
+    String decision = action.equals("approved") ? "đã được duyệt" : action.equals("rejected") ? "đã bị từ chối" : "đã bị ẩn";
+    notifications.user(
+      number(room, "ownerId"),
+      "moderation",
+      action.equals("approved") ? "Tin phòng đã được duyệt" : "Tin phòng đã được cập nhật trạng thái",
+      "Tin “" + string(room, "title") + "” " + decision + (reason.isBlank() ? "." : ". Lý do: " + reason),
+      "rooms"
+    );
     return detail(id, actor);
   }
 
@@ -310,6 +327,13 @@ public class ModerationService {
       id
     );
     recordSubmission(id, actor, "Chủ trọ gửi duyệt lại.");
+    notifications.role(
+      "admin",
+      "moderation",
+      "Tin phòng được gửi duyệt lại",
+      "Chủ trọ gửi tin phòng " + id + " để quản trị viên xem lại.",
+      "rooms"
+    );
     return ownerReview(id, actor);
   }
 

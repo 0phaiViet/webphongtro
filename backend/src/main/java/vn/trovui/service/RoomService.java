@@ -21,12 +21,14 @@ public class RoomService {
 
   private final Database db;
   private final ModerationService moderation;
+  private final NotificationService notifications;
   private static final String SELECT =
     "SELECT id,owner_id AS ownerId,code,title,address,district,map_url AS mapUrl,price,area,type,image,tag,status,description,review_status AS reviewStatus,review_note AS reviewNote,submission_version AS submissionVersion,reviewed_at AS reviewedAt FROM rooms ";
 
-  RoomService(Database db, ModerationService moderation) {
+  RoomService(Database db, ModerationService moderation, NotificationService notifications) {
     this.db = db;
     this.moderation = moderation;
+    this.notifications = notifications;
   }
 
   @Transactional(readOnly = true)
@@ -176,7 +178,15 @@ public class RoomService {
     saveImages(id, manifest, uploads, thumbnailIndex);
     amenities(id, input.amenities());
     moderation.recordSubmission(id, actor, "Chủ trọ đăng tin mới.");
-    return get(id, actor);
+    var created = get(id, actor);
+    if ("pending".equals(created.get("reviewStatus"))) notifications.role(
+      "admin",
+      "moderation",
+      "Tin phòng cần quản trị viên xem lại",
+      "Tin “" + input.title().trim() + "” có dấu hiệu cần kiểm tra.",
+      "rooms"
+    );
+    return created;
   }
 
   @Transactional
@@ -214,6 +224,13 @@ public class RoomService {
         id
       );
       moderation.recordSubmission(id, actor, "Chủ trọ cập nhật nội dung tin; cần kiểm duyệt lại.");
+      notifications.role(
+        "admin",
+        "moderation",
+        "Tin phòng đã cập nhật, cần xem lại",
+        "Tin “" + input.title().trim() + "” đã thay đổi và đang chờ kiểm duyệt.",
+        "rooms"
+      );
     }
     return get(id, actor);
   }

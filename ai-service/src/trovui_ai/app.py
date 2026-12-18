@@ -246,7 +246,7 @@ def natural_reply(request: ChatRequest) -> dict:
         "verified_available_room_count": len(available),
         "verified_owned_room_count": len(request.rooms) if request.role == "landlord" else None,
         "verified_occupied_room_count": sum(room.get("status") == "occupied" for room in request.rooms) if request.role == "landlord" else None,
-        "verified_unpaid_invoice_count": sum(invoice.get("status") == "unpaid" for invoice in request.invoices),
+        "verified_unpaid_invoice_count": sum(invoice.get("status") != "paid" for invoice in request.invoices),
     }
     contents = []
     for item in request.history[-6:]:
@@ -292,7 +292,7 @@ def natural_reply(request: ChatRequest) -> dict:
 def answer(request: ChatRequest) -> dict:
     question = normalize(request.message)
     if any(word in question for word in ["hoa don", "thu tien", "doanh thu", "tien dien", "tien nuoc"]):
-        unpaid = [i for i in request.invoices if i["status"] == "unpaid"]
+        unpaid = [i for i in request.invoices if i["status"] != "paid"]
         total = sum(int(i["total"]) for i in unpaid)
         details = "; ".join(f"{i['room']} ({i['month']}): {money(int(i['total']))}" for i in unpaid[:5])
         return {"reply": f"Có {len(unpaid)} hóa đơn chờ thanh toán, tổng {money(total)}. {details or 'Không còn khoản chờ thu trong dữ liệu bạn được xem.'} Bạn có thể mở mục hóa đơn để xem các khoản điện, nước và dịch vụ.", "roomIds": [], "provider": "database"}
