@@ -3,6 +3,7 @@
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Initialize-Database.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Không khởi động được MySQL.' }
 Import-ProjectEnvironment
+$env:SERVER_ADDRESS = '0.0.0.0'
 $env:DEBUG = 'false'
 Use-ProjectJava
 $logPath = Join-Path $ProjectRoot '.local/logs'

@@ -128,6 +128,10 @@ public class PasswordService {
     long userId = expectedUserId;
     db.jdbc.update("UPDATE users SET password_hash=? WHERE id=?", encoder.encode(newPassword), userId);
     db.jdbc.update(
+      "UPDATE mobile_access_tokens SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND revoked_at IS NULL",
+      userId
+    );
+    db.jdbc.update(
       "UPDATE password_reset_tokens SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND used_at IS NULL",
       userId
     );
@@ -143,6 +147,10 @@ public class PasswordService {
       "Mật khẩu hiện tại không chính xác."
     );
     db.jdbc.update("UPDATE users SET password_hash=? WHERE id=?", encoder.encode(newPassword), actor.id());
+    db.jdbc.update(
+      "UPDATE mobile_access_tokens SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND revoked_at IS NULL",
+      actor.id()
+    );
     db.jdbc.update(
       "UPDATE password_reset_tokens SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND used_at IS NULL",
       actor.id()

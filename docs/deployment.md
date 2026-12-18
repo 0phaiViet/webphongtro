@@ -49,7 +49,9 @@ Migration V14 adds support request confirmation timestamps. If Flyway is disable
 2. Mở SQL Editor của TiDB Cloud, chọn database `trovui`, rồi mở/chạy file SQL trên. Nếu backend có bật tải ảnh, chạy thêm file V6 ở phần trên.
 3. Nếu muốn admin production riêng, đặt `ADMIN_EMAIL` thành email khác `admin@trovui.local`, nhập `ADMIN_PASSWORD` mạnh, bật `BOOTSTRAP_ADMIN=true` và redeploy API một lần. Tắt lại `BOOTSTRAP_ADMIN=false` sau khi đăng nhập.
 
-Nếu chạy schema đầy đủ từ `tidb-cloud-setup.sql` trước lần khởi động Flyway đầu tiên, baseline version phải khớp schema cuối file (hiện tại là `14`). Nếu database đã được baseline trước đó ở phiên bản cũ, giữ nguyên lịch sử hiện tại và để Flyway áp dụng migration mới; không baseline lại. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
+Nếu chạy schema đầy đủ từ `tidb-cloud-setup.sql` trước lần khởi động Flyway đầu tiên, baseline version phải khớp schema cuối file (hiện tại là `16`). Nếu database đã được baseline trước đó ở phiên bản cũ, giữ nguyên lịch sử hiện tại và để Flyway áp dụng migration mới; không baseline lại. [Spring Boot Flyway properties](https://docs.spring.io/spring-boot/appendix/application-properties/)
+
+Migration V16 thêm bảng token đăng nhập riêng cho ứng dụng Android. Nếu Flyway đang tắt trên Render, chạy [database/tidb-v16-mobile-access-tokens.sql](../database/tidb-v16-mobile-access-tokens.sql) một lần trên TiDB trước khi deploy backend mới.
 
 Dữ liệu đăng nhập demo dùng cùng mật khẩu `TroVui!2026Local` cho tất cả tài khoản, chỉ dùng để thử nghiệm và cần xóa/đổi trước khi đưa dữ liệu thật lên. TiDB tắt kiểm tra `CHECK` constraints mặc định; có thể bật ở cấp cluster nếu muốn database cũng thực thi các điều kiện này. [TiDB CHECK constraints](https://docs.pingcap.com/tidbcloud/constraints/)
 
@@ -88,4 +90,13 @@ Mặc định frontend bật API mode. Chỉ đặt `VITE_USE_API=false` trong V
 
 ## Giới hạn gói miễn phí
 
-Render Free Web Services tự sleep sau 15 phút không có request và thường cần khoảng một phút để khởi động lại. Filesystem của service là ephemeral; không lưu ảnh, database hay dữ liệu người dùng trên ổ đĩa Render. Hai service có thể cold start độc lập, nên lượt chat đầu có thể chờ lâu. Đây là cấu hình demo/thử nghiệm; kiểm tra quota và giới hạn hiện tại trong dashboard của từng nhà cung cấp trước khi đưa dữ liệu thật lên.
+Render Free Web Services tự sleep sau 16 phút không có request và thường cần khoảng một phút để khởi động lại. Filesystem của service là ephemeral; không lưu ảnh, database hay dữ liệu người dùng trên ổ đĩa Render. Hai service có thể cold start độc lập, nên lượt chat đầu có thể chờ lâu. Đây là cấu hình demo/thử nghiệm; kiểm tra quota và giới hạn hiện tại trong dashboard của từng nhà cung cấp trước khi đưa dữ liệu thật lên.
+
+
+## Push notifications and expanded admin tools
+
+Migration V16 adds account status, Expo push tokens, and an admin action log. If Flyway is disabled on Render, run database/tidb-v16-push-and-admin-tools.sql once on TiDB before deploying the API. The full setup script includes these tables for new databases.
+
+Initialize EAS with npx eas-cli@latest init, configure Android FCM v1 credentials with npx eas-cli@latest credentials --platform android, then run npx eas-cli@latest build --profile preview --platform android. Install the generated APK to test remote push; remote notifications are not available in Android Expo Go with the current SDK.
+
+Admin users can search/filter accounts, disable or re-enable tenant/landlord access, revoke mobile sessions, and inspect account action history. Admin accounts cannot be disabled by this endpoint.

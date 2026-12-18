@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import vn.trovui.common.Database;
 import vn.trovui.dto.Requests;
 import vn.trovui.service.ModerationService;
+import vn.trovui.service.AdminUserService;
 
 @RestController
 @RequestMapping("/api")
@@ -13,10 +14,12 @@ public class ModerationController {
 
   private final Database db;
   private final ModerationService moderation;
+  private final AdminUserService users;
 
-  ModerationController(Database db, ModerationService moderation) {
+  ModerationController(Database db, ModerationService moderation, AdminUserService users) {
     this.db = db;
     this.moderation = moderation;
+    this.users = users;
   }
 
   @GetMapping("/admin/stats")
@@ -47,6 +50,28 @@ public class ModerationController {
     Authentication auth
   ) {
     return moderation.review(id, input, db.actor(auth));
+  }
+
+  @GetMapping("/admin/users")
+  Object users(
+    Authentication auth,
+    @RequestParam(defaultValue = "") String query,
+    @RequestParam(defaultValue = "all") String role,
+    @RequestParam(defaultValue = "all") String status,
+    @RequestParam(defaultValue = "1") int page,
+    @RequestParam(defaultValue = "20") int size
+  ) {
+    return users.list(db.actor(auth), query, role, status, page, size);
+  }
+
+  @GetMapping("/admin/users/{id}")
+  Object userDetail(@PathVariable long id, Authentication auth) {
+    return users.userDetail(id, db.actor(auth));
+  }
+
+  @PatchMapping("/admin/users/{id}/status")
+  Object userStatus(@PathVariable long id, @Valid @RequestBody Requests.AdminUserStatusInput input, Authentication auth) {
+    return users.changeStatus(id, input, db.actor(auth));
   }
 
   @GetMapping("/rooms/{id}/review")
