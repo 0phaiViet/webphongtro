@@ -58,7 +58,31 @@ export interface AdminRoom extends Room {
 export interface AdminRoomDetail extends AdminRoom {
   history: ReviewEvent[];
 }
-export type ReviewStats = Record<ReviewStatus | 'total', number>;
+export type ReviewStats = Record<ReviewStatus | 'total', number> & {
+  totalUsers?: number;
+  disabledUsers?: number;
+  activeRentals?: number;
+  pendingPayments?: number;
+  openSupportTickets?: number;
+  pendingAppointments?: number;
+};
+export interface AdminUser extends User {
+  accountStatus: 'active' | 'disabled';
+  createdAt: string;
+  roomCount: number;
+  activeRentals: number;
+}
+export interface AdminUserAction {
+  id: number;
+  action: string;
+  reason: string;
+  createdAt: string;
+  adminName: string;
+  adminEmail: string;
+}
+export interface AdminUserDetail extends AdminUser {
+  actions: AdminUserAction[];
+}
 export interface Rental {
   id: number;
   roomId: number;
@@ -253,6 +277,18 @@ export const api = {
   },
   admin: {
     stats: () => request<ReviewStats>('/admin/stats'),
+    users: (
+      query = '',
+      role: Role | 'all' = 'all',
+      status: 'active' | 'disabled' | 'all' = 'all',
+      page = 1,
+    ) =>
+      request<{ items: AdminUser[]; total: number; page: number; size: number }>(
+        `/admin/users?${new URLSearchParams({ query, role, status, page: String(page), size: '15' })}`,
+      ),
+    user: (id: number) => request<AdminUserDetail>(`/admin/users/${id}`),
+    setUserStatus: (id: number, status: 'active' | 'disabled', reason: string) =>
+      request<AdminUser>(`/admin/users/${id}/status`, json('PATCH', { status, reason })),
     rooms: (status: ReviewStatus | 'all', query = '', page = 1) =>
       request<{ items: AdminRoom[]; total: number; page: number; size: number }>(
         `/admin/rooms?${new URLSearchParams({ status, query, page: String(page), size: '15' })}`,
@@ -340,8 +376,7 @@ export const api = {
     list: () => request<Ticket[]>('/support-tickets'),
     create: (data: { rentalId: number; title: string; content: string }) =>
       request<{ id: number }>('/support-tickets', json('POST', data)),
-    confirm: (id: number) =>
-      request<void>(`/support-tickets/${id}/confirm`, json('PATCH')),
+    confirm: (id: number) => request<void>(`/support-tickets/${id}/confirm`, json('PATCH')),
     resolve: (id: number) => request<void>(`/support-tickets/${id}/resolve`, json('PATCH')),
   },
   chat: {
