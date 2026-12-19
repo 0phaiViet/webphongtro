@@ -1,23 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Ban,
+  Building2,
   CheckCircle2,
   ClipboardCheck,
   EyeOff,
+  FileText,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
   RefreshCw,
   Search,
   ShieldCheck,
+  Unlock,
+  Users,
   X,
 } from 'lucide-react';
 import { Brand, EmptyState, Modal, StatusBadge } from '../../shared/components/ui';
 import { NotificationBell } from '../../shared/components/NotificationBell';
 import { money } from '../../shared/lib/utils';
 import { api } from '../../services/api';
-import type { AdminRoom, AdminRoomDetail, ReviewStats, User } from '../../services/api';
+import type {
+  AdminRoom,
+  AdminRoomDetail,
+  AdminUser,
+  AdminUserDetail,
+  ReviewStats,
+  User,
+} from '../../services/api';
 import type { ReviewStatus } from '../../shared/types/models';
 import { ReviewBadge, ReviewChecks, ReviewHistory, reviewLabels } from './components/ReviewInfo';
 import './moderation.css';
@@ -33,7 +46,7 @@ export default function AdminApp({
   user: User;
   onLogout: () => Promise<void>;
 }) {
-  const [view, setView] = useState<'overview' | 'rooms'>('overview');
+  const [view, setView] = useState<'overview' | 'rooms' | 'users'>('overview');
   const [menu, setMenu] = useState(false);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   const sidebar = useRef<HTMLElement>(null);
@@ -45,6 +58,18 @@ export default function AdminApp({
   const [rows, setRows] = useState<AdminRoom[]>([]);
   const [total, setTotal] = useState(0);
   const [size, setSize] = useState(15);
+  const [userQuery, setUserQuery] = useState('');
+  const [appliedUserQuery, setAppliedUserQuery] = useState('');
+  const [userRole, setUserRole] = useState<'all' | 'tenant' | 'landlord' | 'admin'>('all');
+  const [userStatus, setUserStatus] = useState<'all' | 'active' | 'disabled'>('all');
+  const [userPage, setUserPage] = useState(1);
+  const [userRows, setUserRows] = useState<AdminUser[]>([]);
+  const [userTotal, setUserTotal] = useState(0);
+  const [expandedUser, setExpandedUser] = useState<AdminUserDetail | null>(null);
+  const [accountReason, setAccountReason] = useState(
+    'Rà soát tài khoản theo yêu cầu quản trị viên.',
+  );
+  const [busyUser, setBusyUser] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -92,19 +117,27 @@ export default function AdminApp({
     try {
       const [nextStats, result] = await Promise.all([
         api.admin.stats(),
-        api.admin.rooms(status, appliedQuery, page),
+        view === 'users'
+          ? api.admin.users(appliedUserQuery, userRole, userStatus, userPage)
+          : api.admin.rooms(status, appliedQuery, page),
       ]);
       if (version !== requestVersion.current) return;
       setStats(nextStats);
-      setRows(result.items);
-      setTotal(result.total);
-      setSize(result.size);
+      if (view === 'users') {
+        setUserRows(result.items as AdminUser[]);
+        setUserTotal(result.total);
+        setSize(result.size);
+      } else {
+        setRows(result.items as AdminRoom[]);
+        setTotal(result.total);
+        setSize(result.size);
+      }
     } catch (error) {
       if (version === requestVersion.current) setError(errorText(error));
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
-  }, [status, appliedQuery, page]);
+  }, [status, appliedQuery, page, view, appliedUserQuery, userRole, userStatus, userPage]);
   useEffect(() => {
     void load();
     return () => {
@@ -122,7 +155,41 @@ export default function AdminApp({
     setView('rooms');
     setMenu(false);
   }
-  const pages = Math.max(1, Math.ceil(total / size));
+  async function toggleAccountStatus(target: AdminUser) {
+    const nextStatus = target.accountStatus === 'active' ? 'disabled' : 'active';
+    if (!accountReason.trim()) {
+      setError('Nhập lý do trước khi cập nhật tài khoản.');
+      return;
+    }
+    const action = nextStatus === 'disabled' ? 'khóa' : 'mở khóa';
+    if (!window.confirm(`Bạn có chắc muốn ${action} tài khoản ${target.name}?`)) return;
+    setBusyUser(target.id);
+    setError('');
+    try {
+      await api.admin.setUserStatus(target.id, nextStatus, accountReason.trim());
+      if (expandedUser?.id === target.id) {
+        setExpandedUser(await api.admin.user(target.id));
+      }
+      setMessage(nextStatus === 'disabled' ? 'Đã khóa tài khoản.' : 'Đã mở khóa tài khoản.');
+      await load();
+    } catch (problem) {
+      setError(errorText(problem));
+    } finally {
+      setBusyUser(null);
+    }
+  }
+  async function toggleUserHistory(id: number) {
+    if (expandedUser?.id === id) {
+      setExpandedUser(null);
+      return;
+    }
+    try {
+      setExpandedUser(await api.admin.user(id));
+    } catch (problem) {
+      setError(errorText(problem));
+    }
+  }
+  const pages = Math.max(1, Math.ceil((view === 'users' ? userTotal : total) / size));
   return (
     <div className="app-shell live-app admin-app">
       {menu && <div className="sidebar-overlay" onClick={() => setMenu(false)} />}
@@ -173,6 +240,19 @@ export default function AdminApp({
             <ClipboardCheck size={19} />
             Kiểm duyệt tin{stats.pending > 0 && <span className="nav-badge">{stats.pending}</span>}
           </button>
+          <button
+            className={`nav-item ${view === 'users' ? 'active' : ''}`}
+            onClick={() => {
+              setView('users');
+              setMenu(false);
+            }}
+          >
+            <Users size={19} />
+            Quản lý tài khoản
+            {(stats.disabledUsers ?? 0) > 0 && (
+              <span className="nav-badge">{stats.disabledUsers}</span>
+            )}
+          </button>
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-ai-card">
@@ -197,7 +277,7 @@ export default function AdminApp({
             <span className="avatar">QT</span>
             <span>
               <strong>{user.name}</strong>
-            <small>Quản trị viên · Đăng xuất</small>
+              <small>Quản trị viên · Đăng xuất</small>
             </span>
             <LogOut size={18} />
           </button>
@@ -216,7 +296,12 @@ export default function AdminApp({
             </button>
             <ShieldCheck size={16} />
             <span className="breadcrumb-current">
-              Quản trị / {view === 'overview' ? 'Tổng quan' : 'Kiểm duyệt tin'}
+              Quản trị /{' '}
+              {view === 'overview'
+                ? 'Tổng quan'
+                : view === 'users'
+                  ? 'Quản lý tài khoản'
+                  : 'Kiểm duyệt tin'}
             </span>
           </div>
           <div className="topbar-right">
@@ -247,13 +332,20 @@ export default function AdminApp({
               <h1>
                 {view === 'overview'
                   ? 'Mỗi tin đăng, thêm một sự an tâm.'
-                  : 'Kiểm duyệt tin phòng trọ.'}
+                  : view === 'users'
+                    ? 'Quản lý tài khoản và hoạt động hệ thống.'
+                    : 'Kiểm duyệt tin phòng trọ.'}
               </h1>
-              <p>Tin đạt quy tắc được duyệt tự động. Xem xét các tin có cảnh báo trong hàng chờ.</p>
+              <p>
+                {view === 'users'
+                  ? 'Theo dõi tài khoản, trạng thái hoạt động và các thao tác quản trị.'
+                  : 'Tin đạt quy tắc được duyệt tự động. Xem xét các tin có cảnh báo trong hàng chờ.'}
+              </p>
             </div>
             <span className="admin-count-label">
               <ShieldCheck size={16} />
-              {stats.total} tin trên hệ thống
+              {view === 'users' ? userTotal : stats.total}{' '}
+              {view === 'users' ? 'tài khoản' : 'tin trên hệ thống'}
             </span>
           </div>
           {error && (
@@ -289,177 +381,429 @@ export default function AdminApp({
               </div>
             </section>
           )}
-          <section className="stat-grid admin-stats">
-            {(['pending', 'approved', 'rejected', 'hidden'] as ReviewStatus[]).map((value) => (
-              <button
-                className={`stat-card admin-stat-${value}`}
-                key={value}
-                onClick={() => choose(value)}
-              >
+          {view !== 'users' && (
+            <section className="stat-grid admin-stats">
+              {(['pending', 'approved', 'rejected', 'hidden'] as ReviewStatus[]).map((value) => (
+                <button
+                  className={`stat-card admin-stat-${value}`}
+                  key={value}
+                  onClick={() => choose(value)}
+                >
+                  <span className="stat-top">
+                    {reviewLabels[value]}
+                    {value === 'approved' ? (
+                      <CheckCircle2 size={18} />
+                    ) : value === 'hidden' ? (
+                      <EyeOff size={18} />
+                    ) : (
+                      <ClipboardCheck size={18} />
+                    )}
+                  </span>
+                  <strong>{stats[value]}</strong>
+                  <small>
+                    {value === 'pending'
+                      ? 'Cần được xem xét'
+                      : value === 'approved'
+                        ? 'Có thể công khai khi còn trống'
+                        : value === 'rejected'
+                          ? 'Chờ chủ trọ chỉnh sửa'
+                          : 'Đã ngừng công khai'}
+                  </small>
+                </button>
+              ))}
+            </section>
+          )}
+          {view === 'overview' && (
+            <section className="stat-grid admin-system-stats">
+              <article className="stat-card">
                 <span className="stat-top">
-                  {reviewLabels[value]}
-                  {value === 'approved' ? (
-                    <CheckCircle2 size={18} />
-                  ) : value === 'hidden' ? (
-                    <EyeOff size={18} />
-                  ) : (
-                    <ClipboardCheck size={18} />
-                  )}
+                  Tài khoản <Users size={18} />
                 </span>
-                <strong>{stats[value]}</strong>
+                <strong>{stats.totalUsers ?? 0}</strong>
+                <small>{stats.disabledUsers ?? 0} tài khoản đang khóa</small>
+              </article>
+              <article className="stat-card">
+                <span className="stat-top">
+                  Đang thuê <Building2 size={18} />
+                </span>
+                <strong>{stats.activeRentals ?? 0}</strong>
+                <small>Hợp đồng còn hiệu lực</small>
+              </article>
+              <article className="stat-card">
+                <span className="stat-top">
+                  Chờ thanh toán <FileText size={18} />
+                </span>
+                <strong>{stats.pendingPayments ?? 0}</strong>
+                <small>Hóa đơn cần theo dõi</small>
+              </article>
+              <article className="stat-card">
+                <span className="stat-top">
+                  Yêu cầu cần xử lý <ClipboardCheck size={18} />
+                </span>
+                <strong>
+                  {(stats.pendingAppointments ?? 0) + (stats.openSupportTickets ?? 0)}
+                </strong>
                 <small>
-                  {value === 'pending'
-                    ? 'Cần được xem xét'
-                    : value === 'approved'
-                      ? 'Có thể công khai khi còn trống'
-                      : value === 'rejected'
-                        ? 'Chờ chủ trọ chỉnh sửa'
-                        : 'Đã ngừng công khai'}
+                  {stats.pendingAppointments ?? 0} lịch xem · {stats.openSupportTickets ?? 0} yêu
+                  cầu hỗ trợ
                 </small>
-              </button>
-            ))}
-          </section>
-          <section className="panel admin-list-panel">
-            <div className="panel-heading">
-              <div>
-                <h2>
-                  Danh sách tin đăng <span className="count-pill">{total}</span>
-                </h2>
-                <p>
-                  Tin mới và tin sửa được kiểm tra tự động; tin có cảnh báo sẽ chờ bạn xét duyệt.
-                </p>
+              </article>
+            </section>
+          )}
+          {view === 'users' && (
+            <section className="panel admin-list-panel admin-users-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>
+                    Quản lý tài khoản <span className="count-pill">{userTotal}</span>
+                  </h2>
+                  <p>
+                    Tìm kiếm, lọc trạng thái, khóa hoặc mở khóa tài khoản và xem nhật ký quản trị.
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="table-toolbar">
-              <div className="tabs">
-                {(['all', 'pending', 'approved', 'rejected', 'hidden'] as const).map((value) => (
-                  <button
-                    className={status === value ? 'active' : ''}
-                    key={value}
-                    onClick={() => {
-                      setStatus(value);
-                      setPage(1);
-                    }}
-                  >
-                    {value === 'all' ? 'Tất cả' : reviewLabels[value]}
-                  </button>
-                ))}
+              <div className="admin-user-tools">
+                <form
+                  className="admin-search"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    setAppliedUserQuery(userQuery.trim());
+                    setUserPage(1);
+                  }}
+                >
+                  <label className="inline-search">
+                    <Search size={16} />
+                    <input
+                      aria-label="Tìm tài khoản"
+                      value={userQuery}
+                      onChange={(event) => setUserQuery(event.target.value)}
+                      placeholder="Tên, email hoặc số điện thoại"
+                      maxLength={200}
+                    />
+                  </label>
+                  <button className="button button-outline button-small">Tìm</button>
+                </form>
+                <div className="admin-user-filters">
+                  <label>
+                    Vai trò
+                    <select
+                      value={userRole}
+                      onChange={(event) => {
+                        setUserRole(event.target.value as typeof userRole);
+                        setUserPage(1);
+                      }}
+                    >
+                      <option value="all">Tất cả</option>
+                      <option value="tenant">Người thuê</option>
+                      <option value="landlord">Chủ trọ</option>
+                      <option value="admin">Quản trị viên</option>
+                    </select>
+                  </label>
+                  <label>
+                    Trạng thái
+                    <select
+                      value={userStatus}
+                      onChange={(event) => {
+                        setUserStatus(event.target.value as typeof userStatus);
+                        setUserPage(1);
+                      }}
+                    >
+                      <option value="all">Tất cả</option>
+                      <option value="active">Hoạt động</option>
+                      <option value="disabled">Đã khóa</option>
+                    </select>
+                  </label>
+                </div>
               </div>
-              <form
-                className="admin-search"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setAppliedQuery(query.trim());
-                  setPage(1);
-                }}
-              >
-                <label className="inline-search">
-                  <Search size={16} />
-                  <input
-                    aria-label="Tìm tin theo phòng hoặc chủ trọ"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Tên phòng, địa chỉ, chủ trọ..."
-                    maxLength={200}
-                  />
-                </label>
-                <button className="button button-outline button-small">Tìm</button>
-              </form>
-            </div>
-            {loading ? (
-              <div className="admin-loading" role="status">
-                Đang tải các tin đăng...
-              </div>
-            ) : rows.length ? (
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Tin đăng</th>
-                      <th>Chủ trọ</th>
-                      <th>Giá / Diện tích</th>
-                      <th>Trạng thái duyệt</th>
-                      <th>Kiểm tra tự động</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((room) => (
-                      <tr key={room.id}>
-                        <td>
-                          <div className="table-room">
-                            <img src={room.image} alt="" />
-                            <span>
-                              <strong>{room.title}</strong>
-                              <small>
-                                {room.district} · Phiên bản {room.submissionVersion}
-                              </small>
-                            </span>
-                          </div>
-                        </td>
-                        <td>
-                          <strong className="admin-owner-name">{room.owner}</strong>
-                          <small className="admin-owner-email">{room.ownerEmail}</small>
-                        </td>
-                        <td>
-                          <strong>{money(room.price)}</strong>
-                          <small className="admin-table-small">
-                            {room.area} m² · {room.type}
-                          </small>
-                        </td>
-                        <td>
-                          <ReviewBadge status={room.reviewStatus} />
-                        </td>
-                        <td>
-                          <span
-                            className={`admin-check-count ${room.checks.some((c) => c.level === 'warning') ? 'has-warning' : ''}`}
-                          >
-                            {room.checks.length
-                              ? `${room.checks.length} dấu hiệu cần xem`
-                              : 'Không có cảnh báo'}
-                          </span>
-                        </td>
-                        <td>
-                          <button className="text-button" onClick={() => setSelected(room.id)}>
-                            {room.reviewStatus === 'pending' ? 'Xem và duyệt' : 'Xem chi tiết'}
-                          </button>
-                        </td>
+              <label className="admin-reason-field">
+                Lý do khóa / mở khóa
+                <input
+                  value={accountReason}
+                  maxLength={500}
+                  onChange={(event) => setAccountReason(event.target.value)}
+                />
+              </label>
+              {loading ? (
+                <div className="admin-loading" role="status">
+                  Đang tải tài khoản...
+                </div>
+              ) : userRows.length ? (
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Tài khoản</th>
+                        <th>Liên hệ</th>
+                        <th>Hoạt động</th>
+                        <th>Trạng thái</th>
+                        <th>Tham gia</th>
+                        <th>Thao tác</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {userRows.map((account) => (
+                        <Fragment key={account.id}>
+                          <tr>
+                            <td>
+                              <strong className="admin-owner-name">{account.name}</strong>
+                              <small className="admin-owner-email">
+                                {account.role === 'tenant'
+                                  ? 'Người thuê'
+                                  : account.role === 'landlord'
+                                    ? 'Chủ trọ'
+                                    : 'Quản trị viên'}
+                              </small>
+                            </td>
+                            <td>
+                              <strong className="admin-owner-name">{account.email}</strong>
+                              <small className="admin-owner-email">
+                                {account.phone || 'Chưa cập nhật số điện thoại'}
+                              </small>
+                            </td>
+                            <td>
+                              <strong>{account.roomCount} phòng đăng</strong>
+                              <small className="admin-owner-email">
+                                {account.activeRentals} hợp đồng đang thuê
+                              </small>
+                            </td>
+                            <td>
+                              <span className={`admin-account-status ${account.accountStatus}`}>
+                                {account.accountStatus === 'active' ? 'Hoạt động' : 'Đã khóa'}
+                              </span>
+                            </td>
+                            <td>{new Date(account.createdAt).toLocaleDateString('vi-VN')}</td>
+                            <td>
+                              <div className="admin-user-actions">
+                                {account.role !== 'admin' && account.id !== user.id && (
+                                  <button
+                                    className={`button button-small ${account.accountStatus === 'active' ? 'button-danger' : 'button-primary'}`}
+                                    disabled={busyUser !== null}
+                                    onClick={() => void toggleAccountStatus(account)}
+                                  >
+                                    {account.accountStatus === 'active' ? (
+                                      <Ban size={15} />
+                                    ) : (
+                                      <Unlock size={15} />
+                                    )}
+                                    {busyUser === account.id
+                                      ? 'Đang lưu...'
+                                      : account.accountStatus === 'active'
+                                        ? 'Khóa'
+                                        : 'Mở khóa'}
+                                  </button>
+                                )}
+                                <button
+                                  className="button button-outline button-small"
+                                  onClick={() => void toggleUserHistory(account.id)}
+                                >
+                                  <History size={15} />
+                                  {expandedUser?.id === account.id ? 'Ẩn nhật ký' : 'Nhật ký'}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                          {expandedUser?.id === account.id && (
+                            <tr>
+                              <td colSpan={6}>
+                                <div className="admin-user-history">
+                                  <strong>Nhật ký quản trị · {expandedUser.email}</strong>
+                                  {expandedUser.actions.length ? (
+                                    expandedUser.actions.map((item) => (
+                                      <p key={item.id}>
+                                        <b>{item.action}</b> · {item.reason}
+                                        <small>
+                                          {new Date(item.createdAt).toLocaleString('vi-VN')} ·{' '}
+                                          {item.adminName} ({item.adminEmail})
+                                        </small>
+                                      </p>
+                                    ))
+                                  ) : (
+                                    <p>Chưa có thao tác quản trị nào được ghi nhận.</p>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <EmptyState
+                  icon={<Users size={28} />}
+                  title="Không tìm thấy tài khoản"
+                  text="Hãy điều chỉnh từ khóa hoặc bộ lọc để xem kết quả khác."
+                />
+              )}
+              <div className="table-footer">
+                <span>
+                  {userTotal} tài khoản · Trang {Math.min(userPage, pages)} / {pages}
+                </span>
+                <div className="admin-pagination">
+                  <button
+                    className="icon-button"
+                    aria-label="Trang trước"
+                    disabled={loading || userPage <= 1}
+                    onClick={() => setUserPage((value) => value - 1)}
+                  >
+                    <ArrowLeft size={16} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label="Trang sau"
+                    disabled={loading || userPage >= pages}
+                    onClick={() => setUserPage((value) => value + 1)}
+                  >
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
               </div>
-            ) : (
-              <EmptyState
-                icon={<ClipboardCheck size={28} />}
-                title="Không có tin trong danh sách này"
-                text="Các tin tương ứng sẽ xuất hiện khi chủ trọ gửi hoặc khi bạn đổi bộ lọc."
-              />
-            )}
-            <div className="table-footer">
-              <span>
-                {total} tin · Trang {Math.min(page, pages)} / {pages}
-              </span>
-              <div className="admin-pagination">
-                <button
-                  className="icon-button"
-                  aria-label="Trang trước"
-                  disabled={loading || page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
-                  <ArrowLeft size={16} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label="Trang sau"
-                  disabled={loading || page >= pages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  <ArrowRight size={16} />
-                </button>
+            </section>
+          )}
+          {view !== 'users' && (
+            <section className="panel admin-list-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>
+                    Danh sách tin đăng <span className="count-pill">{total}</span>
+                  </h2>
+                  <p>
+                    Tin mới và tin sửa được kiểm tra tự động; tin có cảnh báo sẽ chờ bạn xét duyệt.
+                  </p>
+                </div>
               </div>
-            </div>
-          </section>
+              <div className="table-toolbar">
+                <div className="tabs">
+                  {(['all', 'pending', 'approved', 'rejected', 'hidden'] as const).map((value) => (
+                    <button
+                      className={status === value ? 'active' : ''}
+                      key={value}
+                      onClick={() => {
+                        setStatus(value);
+                        setPage(1);
+                      }}
+                    >
+                      {value === 'all' ? 'Tất cả' : reviewLabels[value]}
+                    </button>
+                  ))}
+                </div>
+                <form
+                  className="admin-search"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setAppliedQuery(query.trim());
+                    setPage(1);
+                  }}
+                >
+                  <label className="inline-search">
+                    <Search size={16} />
+                    <input
+                      aria-label="Tìm tin theo phòng hoặc chủ trọ"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Tên phòng, địa chỉ, chủ trọ..."
+                      maxLength={200}
+                    />
+                  </label>
+                  <button className="button button-outline button-small">Tìm</button>
+                </form>
+              </div>
+              {loading ? (
+                <div className="admin-loading" role="status">
+                  Đang tải các tin đăng...
+                </div>
+              ) : rows.length ? (
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Tin đăng</th>
+                        <th>Chủ trọ</th>
+                        <th>Giá / Diện tích</th>
+                        <th>Trạng thái duyệt</th>
+                        <th>Kiểm tra tự động</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((room) => (
+                        <tr key={room.id}>
+                          <td>
+                            <div className="table-room">
+                              <img src={room.image} alt="" />
+                              <span>
+                                <strong>{room.title}</strong>
+                                <small>
+                                  {room.district} · Phiên bản {room.submissionVersion}
+                                </small>
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <strong className="admin-owner-name">{room.owner}</strong>
+                            <small className="admin-owner-email">{room.ownerEmail}</small>
+                          </td>
+                          <td>
+                            <strong>{money(room.price)}</strong>
+                            <small className="admin-table-small">
+                              {room.area} m² · {room.type}
+                            </small>
+                          </td>
+                          <td>
+                            <ReviewBadge status={room.reviewStatus} />
+                          </td>
+                          <td>
+                            <span
+                              className={`admin-check-count ${room.checks.some((c) => c.level === 'warning') ? 'has-warning' : ''}`}
+                            >
+                              {room.checks.length
+                                ? `${room.checks.length} dấu hiệu cần xem`
+                                : 'Không có cảnh báo'}
+                            </span>
+                          </td>
+                          <td>
+                            <button className="text-button" onClick={() => setSelected(room.id)}>
+                              {room.reviewStatus === 'pending' ? 'Xem và duyệt' : 'Xem chi tiết'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <EmptyState
+                  icon={<ClipboardCheck size={28} />}
+                  title="Không có tin trong danh sách này"
+                  text="Các tin tương ứng sẽ xuất hiện khi chủ trọ gửi hoặc khi bạn đổi bộ lọc."
+                />
+              )}
+              <div className="table-footer">
+                <span>
+                  {total} tin · Trang {Math.min(page, pages)} / {pages}
+                </span>
+                <div className="admin-pagination">
+                  <button
+                    className="icon-button"
+                    aria-label="Trang trước"
+                    disabled={loading || page <= 1}
+                    onClick={() => setPage((p) => p - 1)}
+                  >
+                    <ArrowLeft size={16} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label="Trang sau"
+                    disabled={loading || page >= pages}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
         </main>
         <footer className="site-footer">
           <span>Trọ Vui · Không gian quản trị</span>

@@ -672,3 +672,133 @@
     font-size: 10px;
   }
 }
+.admin-system-stats {
+  margin-top: 18px;
+}
+
+.admin-system-stats .stat-card {
+  cursor: default;
+}
+
+.admin-system-stats .stat-card:hover {
+  transform: none;
+}
+
+.admin-user-tools,
+.admin-user-filters,
+.admin-user-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-user-tools {
+  justify-content: space-between;
+  padding: 18px 22px 12px;
+  flex-wrap: wrap;
+}
+
+.admin-user-tools .admin-search {
+  margin: 0;
+  flex: 1 1 360px;
+}
+
+.admin-user-filters label,
+.admin-reason-field {
+  display: grid;
+  gap: 6px;
+  color: var(--muted, #667085);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.admin-user-filters select,
+.admin-reason-field input {
+  min-height: 42px;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink, #172033);
+  padding: 0 12px;
+  font: inherit;
+}
+
+.admin-reason-field {
+  margin: 0 22px 14px;
+}
+
+.admin-account-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.admin-account-status.active {
+  color: #087443;
+  background: #e9f8f0;
+}
+
+.admin-account-status.disabled {
+  color: #a73535;
+  background: #fff0ef;
+}
+
+.admin-user-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-user-actions .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-user-history {
+  display: grid;
+  gap: 9px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #f7f9fc;
+  white-space: normal;
+}
+
+.admin-user-history p {
+  margin: 0;
+  color: var(--ink, #172033);
+}
+
+.admin-user-history small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted, #667085);
+}
+
+@media (max-width: 760px) {
+  .admin-user-tools,
+  .admin-user-filters {
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .admin-user-filters > label {
+    flex: 1;
+  }
+
+  .admin-user-filters select {
+    width: 100%;
+  }
+
+  .admin-user-tools .admin-search {
+    flex-basis: 100%;
+  }
+
+  .admin-reason-field {
+    margin-right: 16px;
+    margin-left: 16px;
+  }
+}
