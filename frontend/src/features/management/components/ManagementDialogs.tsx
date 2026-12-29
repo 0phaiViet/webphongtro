@@ -267,9 +267,9 @@ export function LiveInvoiceEditor({
   const [pending, setPending] = useState(false);
   const rental = active.find((r) => r.id === id);
   useEffect(() => {
-    const [year, mo] = month.split('-').map(Number);
-    const previous = new Date(year, mo - 2, 1).toLocaleDateString('sv-SE').slice(0, 7);
-    const bill = invoices.find((i) => i.rentalId === id && i.month === previous);
+    const bill = invoices
+      .filter((invoice) => invoice.rentalId === id && invoice.month < month)
+      .sort((left, right) => right.month.localeCompare(left.month))[0];
     setReadings({
       electricityPrevious: bill?.electricityCurrent || 0,
       electricityCurrent: bill?.electricityCurrent || 0,
@@ -277,12 +277,19 @@ export function LiveInvoiceEditor({
       waterCurrent: bill?.waterCurrent || 0,
     });
   }, [id, month, invoices]);
+  const hasPreviousInvoice = invoices.some(
+    (invoice) => invoice.rentalId === id && invoice.month < month,
+  );
   const fields = [
-    ['electricityPrevious', 'Chỉ số điện cũ (kWh)'],
-    ['electricityCurrent', 'Chỉ số điện mới (kWh)'],
-    ['waterPrevious', 'Chỉ số nước cũ (m³)'],
-    ['waterCurrent', 'Chỉ số nước mới (m³)'],
-  ] as const;
+    ...(!hasPreviousInvoice
+      ? [['electricityPrevious', 'Ch\u1ec9 s\u1ed1 đi\u1ec7n c\u0169 (kWh)'] as const]
+      : []),
+    ['electricityCurrent', 'Ch\u1ec9 s\u1ed1 đi\u1ec7n m\u1edbi (kWh)'] as const,
+    ...(!hasPreviousInvoice
+      ? [['waterPrevious', 'Ch\u1ec9 s\u1ed1 n\u01b0\u1edbc c\u0169 (m\u00b3)'] as const]
+      : []),
+    ['waterCurrent', 'Ch\u1ec9 s\u1ed1 n\u01b0\u1edbc m\u1edbi (m\u00b3)'] as const,
+  ];
   return (
     <Modal title="Tạo hóa đơn tháng" onClose={close}>
       <form
@@ -331,6 +338,13 @@ export function LiveInvoiceEditor({
             </label>
           ))}
         </div>
+        {hasPreviousInvoice && (
+          <p className="subtle">
+            {
+              'Ch\u1ec9 s\u1ed1 c\u0169 \u0111\u01b0\u1ee3c t\u1ef1 l\u1ea5y t\u1eeb h\u00f3a \u0111\u01a1n g\u1ea7n nh\u1ea5t c\u1ee7a h\u1ee3p \u0111\u1ed3ng n\u00e0y.'
+            }
+          </p>
+        )}
         {rental ? (
           <>
             <div className="rate-list">
