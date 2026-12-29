@@ -110,9 +110,9 @@ public final class Requests {
   public record InvoiceInput(
     @Positive long rentalId,
     @NotBlank @Pattern(regexp = "[0-9]{4}-(0[1-9]|1[0-2])") String month,
-    @Min(0) @Max(100000000) int electricityPrevious,
+    @Min(0) @Max(100000000) Integer electricityPrevious,
     @Min(0) @Max(100000000) int electricityCurrent,
-    @Min(0) @Max(100000000) int waterPrevious,
+    @Min(0) @Max(100000000) Integer waterPrevious,
     @Min(0) @Max(100000000) int waterCurrent
   ) {}
 

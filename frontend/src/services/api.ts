@@ -344,9 +344,9 @@ export const api = {
     create: (data: {
       rentalId: number;
       month: string;
-      electricityPrevious: number;
+      electricityPrevious?: number;
       electricityCurrent: number;
-      waterPrevious: number;
+      waterPrevious?: number;
       waterCurrent: number;
     }) => request<ServerInvoice>('/invoices', json('POST', data)),
     paid: (id: string, note: string) =>

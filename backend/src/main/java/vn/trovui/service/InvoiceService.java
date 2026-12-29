@@ -62,20 +62,24 @@ public class InvoiceService {
       month.isBefore(YearMonth.from(LocalDate.parse(rental.get("startDate").toString()))) ||
       month.isAfter(YearMonth.from(LocalDate.parse(rental.get("endDate").toString())))
     ) throw ApiException.bad("Kỳ thu phải nằm trong thời hạn hợp đồng.");
-    if (
-      input.electricityCurrent() < input.electricityPrevious() ||
-      input.waterCurrent() < input.waterPrevious()
-    ) throw ApiException.bad("Chỉ số mới phải lớn hơn hoặc bằng chỉ số cũ.");
     var previous = db.rows(
-      "SELECT electricity_current,water_current FROM invoices WHERE rental_id=? AND month=?",
+      "SELECT electricity_current,water_current FROM invoices WHERE rental_id=? AND month<? ORDER BY month DESC LIMIT 1",
       input.rentalId(),
-      month.minusMonths(1).toString()
+      month.toString()
+    );
+    int electricityPrevious = previous.isEmpty()
+      ? Objects.requireNonNullElse(input.electricityPrevious(), -1)
+      : (int) number(previous.getFirst(), "electricity_current");
+    int waterPrevious = previous.isEmpty()
+      ? Objects.requireNonNullElse(input.waterPrevious(), -1)
+      : (int) number(previous.getFirst(), "water_current");
+    if (electricityPrevious < 0 || waterPrevious < 0) throw ApiException.bad(
+      "H\u00f3a đ\u01a1n đ\u1ea7u ti\u00ean c\u1ea7n nh\u1eadp ch\u1ec9 s\u1ed1 đi\u1ec7n v\u00e0 n\u01b0\u1edbc c\u0169."
     );
     if (
-      !previous.isEmpty() &&
-      (number(previous.getFirst(), "electricity_current") != input.electricityPrevious() ||
-        number(previous.getFirst(), "water_current") != input.waterPrevious())
-    ) throw ApiException.bad("Chỉ số cũ phải khớp chỉ số mới của tháng trước.");
+      input.electricityCurrent() < electricityPrevious ||
+      input.waterCurrent() < waterPrevious
+    ) throw ApiException.bad("Ch\u1ec9 s\u1ed1 m\u1edbi ph\u1ea3i l\u1edbn h\u01a1n ho\u1eb7c b\u1eb1ng ch\u1ec9 s\u1ed1 c\u0169.");
     var next = db.rows(
       "SELECT electricity_previous,water_previous FROM invoices WHERE rental_id=? AND month=?",
       input.rentalId(),
@@ -93,10 +97,10 @@ public class InvoiceService {
     long total = calculate(
       rent,
       service,
-      input.electricityPrevious(),
+      electricityPrevious,
       input.electricityCurrent(),
       electricRate,
-      input.waterPrevious(),
+      waterPrevious,
       input.waterCurrent(),
       waterRate
     );
@@ -108,10 +112,10 @@ public class InvoiceService {
       input.month(),
       rent,
       service,
-      input.electricityPrevious(),
+      electricityPrevious,
       input.electricityCurrent(),
       electricRate,
-      input.waterPrevious(),
+      waterPrevious,
       input.waterCurrent(),
       waterRate,
       total
